@@ -9,7 +9,7 @@ insert into public.competition_weeks(
   is_active_betting_week,notes,is_casino,competition_code
 )
 values (
-  13,'VARsenal Away Day','2026-12-01','2026-12-03',
+  13,'London After Dark','2026-12-01','2026-12-03',
   '2026-12-01 20:00:00+00','first','open',true,
   'Premier League midweek fixtures for 1-3 December 2026',false,'PL'
 )
@@ -28,9 +28,9 @@ with matchweek(home_name,away_name,kickoff_at,is_gotw) as (values
   ('Manchester City','Leeds United','2026-12-02 19:30:00+00'::timestamptz,false),
   ('Aston Villa','Everton','2026-12-02 20:15:00+00'::timestamptz,false),
   ('Bournemouth','Brighton & Hove Albion','2026-12-02 20:15:00+00'::timestamptz,false),
-  ('Brentford','Arsenal','2026-12-02 20:15:00+00'::timestamptz,true),
+  ('Brentford','Arsenal','2026-12-02 20:15:00+00'::timestamptz,false),
   ('Newcastle United','Manchester United','2026-12-02 20:15:00+00'::timestamptz,false),
-  ('Tottenham Hotspur','Fulham','2026-12-03 20:00:00+00'::timestamptz,false)
+  ('Tottenham Hotspur','Fulham','2026-12-03 20:00:00+00'::timestamptz,true)
 )
 insert into public.fixtures(competition_week_id,home_team_id,away_team_id,kickoff_at,status,is_eligible,is_gotw)
 select w.id,home.id,away.id,m.kickoff_at,'scheduled',true,m.is_gotw
@@ -50,8 +50,8 @@ where f.competition_week_id=w.id and w.number=13 and f.is_gotw;
 update public.fixtures f set is_gotw=true,is_eligible=true
 from public.competition_weeks w,public.teams home,public.teams away
 where f.competition_week_id=w.id and w.number=13
-  and f.home_team_id=home.id and home.name='Brentford'
-  and f.away_team_id=away.id and away.name='Arsenal';
+  and f.home_team_id=home.id and home.name='Tottenham Hotspur'
+  and f.away_team_id=away.id and away.name='Fulham';
 
 -- Best available full-time result prices captured from Oddschecker on 30 Nov.
 with prices(home_name,away_name,home_price,draw_price,away_price) as (values
