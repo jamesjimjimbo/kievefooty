@@ -24,9 +24,10 @@ export function performance(entries:LedgerEntry[],half?:"first"|"second",weekHal
 export function favorite(f:Fixture):Outcome{return (Object.entries(f.odds) as [Outcome,number][]).sort((a,b)=>a[1]-b[1])[0][0]}
 export function createAutoPicks(all:Fixture[]){
   const gotw=all.find(f=>f.gotw);if(!gotw)throw new Error("GOTW missing");
-  const other=all.find(f=>!f.gotw);
+  const longest=(f:Fixture)=>(Object.entries(f.odds) as [Outcome,number][]).sort((a,b)=>b[1]-a[1])[0];
+  const other=all.filter(f=>!f.gotw&&!f.special).sort((a,b)=>longest(b)[1]-longest(a)[1]||(a.kickoffAt??"").localeCompare(b.kickoffAt??"")||a.id.localeCompare(b.id))[0];
   if(!other)throw new Error("Eligible fixture missing");
-  return [{fixtureId:gotw.id,outcome:"draw" as const,stake:5,source:"auto" as const},{fixtureId:other.id,outcome:"home" as const,stake:5,source:"auto" as const}];
+  return [{fixtureId:gotw.id,outcome:longest(gotw)[0],stake:1,source:"auto" as const},{fixtureId:other.id,outcome:longest(other)[0],stake:9,source:"auto" as const}];
 }
 export function settleOnce(existing:LedgerEntry[],candidate:LedgerEntry){
   return existing.some(e=>e.type===candidate.type&&e.referenceId===candidate.referenceId)?existing:[...existing,candidate];

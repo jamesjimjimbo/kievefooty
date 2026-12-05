@@ -66,7 +66,7 @@ export default async function RulesPage(){
           <ChevronRight aria-hidden="true"/>
           <div><i>2</i><b>Make two picks</b><p>Choose the Game of the Week and one other match. Split all 10, at least 1 on each.</p></div>
           <ChevronRight aria-hidden="true"/>
-          <div><i>3</i><b>Everything locks</b><p>Both picks lock at the first eligible kickoff. Everyone&apos;s choices then become visible.</p></div>
+          <div><i>3</i><b>Everything locks</b><p>Both picks lock at the first eligible kickoff. Miss the deadline? Your auto-pick puts 9 points on the longest odds outside the Game of the Week and 1 on the longest odds in the featured match.</p></div>
           <ChevronRight aria-hidden="true"/>
           <div><i>4</i><b>Collect the full return</b><p>Win: stake × decimal odds, including your stake back. Lose: 0 points returned.</p></div>
         </div>
