@@ -4,7 +4,7 @@ import Link from "next/link";
 
 export function HomeSpecials({markets}:{markets:SeasonMarket[]}){
   if(!markets.length)return null;
-  return <section className="weekly-poll"><div className="section-label"><div><p className="eyebrow">Separate from the weekly card</p><h2>5-point specials</h2><p className="subtle">Each pick has its own deadline.</p></div></div><div className="market-grid">{markets.map(market=><SeasonMarketCard key={market.id} market={market}/>)}</div></section>;
+  return <section className="weekly-poll"><div className="section-label"><div><p className="eyebrow">Separate from the weekly card</p><h2>5-point specials</h2><p className="subtle">Each pick has its own deadline.</p></div></div><div className="market-grid">{markets.map(market=><SeasonMarketCard key={market.id} market={market} autoSave/>)}</div></section>;
 }
 import { useRouter } from "next/navigation";
 import { CheckCircle2,Clock3,Hammer,LoaderCircle,LockKeyhole,MessageCircle,RefreshCw,ShieldQuestion,Swords } from "lucide-react";
