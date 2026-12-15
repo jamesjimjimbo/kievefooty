@@ -1,6 +1,11 @@
 "use client";
 import { useEffect,useMemo,useRef,useState,useTransition } from "react";
 import Link from "next/link";
+
+export function HomeSpecials({markets}:{markets:SeasonMarket[]}){
+  if(!markets.length)return null;
+  return <section className="weekly-poll"><div className="section-label"><div><p className="eyebrow">Separate from the weekly card</p><h2>5-point specials</h2><p className="subtle">Each pick has its own deadline.</p></div></div><div className="market-grid">{markets.map(market=><SeasonMarketCard key={market.id} market={market}/>)}</div></section>;
+}
 import { useRouter } from "next/navigation";
 import { CheckCircle2,Clock3,Hammer,LoaderCircle,LockKeyhole,MessageCircle,RefreshCw,ShieldQuestion,Swords } from "lucide-react";
 import type { Fixture,Outcome } from "@/lib/demo-data";
@@ -30,6 +35,7 @@ export type PicksPageData={
   weekChallenges:{id:string;challengerId:string;opponentId:string;challenger:string;challengerCrestUrl:string|null;opponent:string;opponentCrestUrl:string|null;challengerNet:number|null;opponentNet:number|null}[];
   previousWeek?:{number:number;label:string;winner:{id:string;name:string;crestUrl:string|null;score:number};loser:{id:string;name:string;crestUrl:string|null;score:number}};
   poll?:SeasonMarket;
+  homeSpecials?:SeasonMarket[];
 };
 
 function FixtureCard({fixture,selection,onSelect,stake,setStake,label,disabled,fixedStake=false,allowedOutcomes=["home","draw","away"]}:{fixture:Fixture;selection?:Outcome;onSelect:(o:Outcome)=>void;stake:number;setStake?:(n:number)=>void;label?:string;disabled?:boolean;fixedStake?:boolean;allowedOutcomes?:Outcome[]}) {
@@ -131,6 +137,7 @@ function LivePicks({data}:{data:PicksPageData}){
     if(!data.opponents.some(player=>player.id===opponent))setOpponent(data.opponents[0]?.id??"");
   },[data.opponents,opponent]);
   return <AppShell><main className="content content-wide picks-page">
+    <HomeSpecials markets={data.homeSpecials??[]}/>
     {data.poll&&<section className="weekly-poll"><div className="section-label"><div><p className="eyebrow">International-break carryover</p><h2>USMNT manager market</h2><p className="subtle">This five-point market has its own deadline and stays separate from the weekly ten-point card.</p></div></div><div className="market-grid"><SeasonMarketCard market={data.poll}/></div></section>}
     <div className="picks-topline"><div><span>{data.week.competition} · Week {data.week.number}</span><b>{data.week.label}</b></div><span className={`pill ${data.locked?"":"live"}`}><Clock3 size={13}/>{data.locked?"Locked":`Locks ${data.week.lockLabel}`}</span></div>
     {data.previousWeek&&<WeeklyRecap recap={data.previousWeek}/>}

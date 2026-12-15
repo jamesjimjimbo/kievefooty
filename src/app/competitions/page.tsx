@@ -5,6 +5,7 @@ import {ArrowDown,Sparkles} from "lucide-react";
 import {AppShell} from "@/components/app-shell";
 import {ClubCrest} from "@/components/club-crest";
 import {SeasonMarketCard,type SeasonMarket} from "@/components/season-market-card";
+import { HOME_SPECIAL_SLUGS } from "@/lib/home-specials";
 import {createClient} from "@/lib/supabase/server";
 
 export const metadata:Metadata={title:"Season competitions"};
@@ -29,7 +30,7 @@ export default async function CompetitionsPage(){
   const {data:{user}}=await supabase.auth.getUser();
   if(!user)redirect("/auth/sign-in");
   const [{data:marketData,error},{data:entryData},{data:profileData},{data:tableData}]=await Promise.all([
-    supabase.from("season_markets").select("id,slug,title,description,selection_help,min_selections,max_selections,payout_label,lock_at,status,season_market_options(id,label,sort_order,odds)").order("display_order"),
+    supabase.from("season_markets").select("id,slug,title,description,selection_help,min_selections,max_selections,payout_label,lock_at,status,season_market_options(id,label,sort_order,odds)").not("slug","in",`(${HOME_SPECIAL_SLUGS.join(",")})`).order("display_order"),
     supabase.from("season_market_entries").select("market_id,user_id,option_ids,profiles(display_name,crest_url)"),
     supabase.from("profiles").select("id,display_name,crest_url").order("display_name"),
     supabase.from("league_table_snapshots").select("captured_at,position,team_name,played,points").order("captured_at",{ascending:false}).order("position").limit(20),

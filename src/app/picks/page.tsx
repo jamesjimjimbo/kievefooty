@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { PicksFlow,StandingsSnapshot,type PicksPageData } from "@/components/picks-flow";
+import { PicksFlow,StandingsSnapshot,HomeSpecials,type PicksPageData } from "@/components/picks-flow";
+import { HOME_SPECIAL_SLUGS } from "@/lib/home-specials";
 import { AppShell } from "@/components/app-shell";
 import { SeasonMarketCard,type SeasonMarket } from "@/components/season-market-card";
 import { createClient } from "@/lib/supabase/server";
@@ -56,6 +57,8 @@ export default async function PicksPage(){
   const {data:openWeek}=await supabase.from("competition_weeks").select("*").eq("status","open").eq("is_active_betting_week",true).order("number").limit(1).maybeSingle();
   const {data:lockedWeek}=openWeek?{data:null}:await supabase.from("competition_weeks").select("*").eq("status","locked").eq("is_active_betting_week",true).order("number",{ascending:false}).limit(1).maybeSingle();
   const week=openWeek??lockedWeek;
+  const {data:homeSpecialRows}=await supabase.from("season_markets").select("id,slug,title,description,selection_help,min_selections,max_selections,payout_label,lock_at,status,season_market_options(id,label,sort_order,odds),season_market_entries(option_ids)").in("slug",HOME_SPECIAL_SLUGS).eq("season_market_entries.user_id",user.id).order("lock_at");
+  const homeSpecials=((homeSpecialRows??[]) as unknown as PollRow[]).map(mapPoll);
   if(!week){
     const [{data:poll},{data:idleProfiles},{data:idleFirst},{data:idleSecond},{data:idleOverall},{data:idleProjected},{data:lastSettled}]=await Promise.all([
       supabase.from("season_markets").select("id,slug,title,description,selection_help,min_selections,max_selections,payout_label,lock_at,status,season_market_options(id,label,sort_order,odds),season_market_entries(option_ids)").eq("slug","next-usmnt-manager").eq("season_market_entries.user_id",user.id).maybeSingle(),
@@ -66,7 +69,7 @@ export default async function PicksPage(){
       supabase.rpc("get_projected_standings"),
       supabase.from("competition_weeks").select("id,number").eq("status","settled").order("start_date",{ascending:false}).limit(1).maybeSingle(),
     ]);
-    if(!poll)return <PicksFlow data={null}/>;
+    if(!poll&&!homeSpecials.length)return <PicksFlow data={null}/>;
     const {data:lastScores}=lastSettled?await supabase.rpc("get_weekly_scores",{p_week_id:lastSettled.id}):{data:[]};
     const idleCrests=new Map((idleProfiles??[]).map(profile=>[profile.id,profile.crest_url]));
     const idleLastWeek=new Map(((lastScores??[]) as PreviousWeekScoreRow[]).map(entry=>[entry.user_id,Number(entry.weekly_score)]));
@@ -77,10 +80,9 @@ export default async function PicksPage(){
       overall:((idleOverall??[]) as StandingRow[]).map(idleStanding),
       projected:((idleProjected??idleOverall??[]) as ProjectedStandingRow[]).map(row=>({...idleStanding(row),seasonProjection:Number(row.season_projection??0)})),
     };
-    const market=mapPoll(poll as unknown as PollRow);
+    const market=poll?mapPoll(poll as unknown as PollRow):null;
     return <AppShell><main className="content content-wide picks-page">
-      <div className="page-head"><div><p className="eyebrow">International-break special</p><h1>One thing to bet on.</h1><p className="subtle">No weekly card this weekend—but American soccer has provided administrative chaos.</p></div></div>
-      <div className="picks-layout"><div><div className="market-grid"><SeasonMarketCard market={market}/></div></div><aside className="picks-sidebar"><StandingsSnapshot rows={idleStandings} previousWeekNumber={lastSettled?.number}/></aside></div>
+      <div className="picks-layout"><div><HomeSpecials markets={homeSpecials}/>{market&&<div className="market-grid"><SeasonMarketCard market={market}/></div>}</div><aside className="picks-sidebar"><StandingsSnapshot rows={idleStandings} previousWeekNumber={lastSettled?.number}/></aside></div>
     </main></AppShell>;
   }
   const locked=week.status!=="open"||hasWeekLocked(week.lock_at);
@@ -214,6 +216,7 @@ export default async function PicksPage(){
       loser:previousResults[previousResults.length-1],
     }:undefined,
     poll:activePoll?mapPoll(activePoll as unknown as PollRow):undefined,
+    homeSpecials,
   };
   return <PicksFlow data={data}/>;
 }
