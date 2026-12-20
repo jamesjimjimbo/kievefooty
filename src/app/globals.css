@@ -474,17 +474,34 @@ h2 { font-size: 21px; line-height: 1.1; letter-spacing: -.035em; }
 .full-competition-toggle { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 15px; border-bottom: 1px solid var(--line); }
 .full-competition-toggle small { color: var(--muted); font-size: 11px; }
 .full-competition-scroll { overflow-x: auto; }
-.full-competition-table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 840px; font-size: 12px; }
+.full-competition-table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 720px; table-layout: fixed; font-size: 12px; }
 .full-competition-table th,.full-competition-table td { padding: 10px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .full-competition-table thead th { background: #f7f6fc; font-size: 10px; color: var(--muted); }
-.full-competition-table th:first-child { position: sticky; left: 0; z-index: 1; background: white; text-align: left; min-width: 205px; box-shadow: 4px 0 8px #2019570c; }
+.full-competition-table th:first-child { position: sticky; left: 0; z-index: 1; background: white; text-align: left; width: 176px; box-shadow: 4px 0 8px #2019570c; }
+.full-competition-table .full-total-heading { width: 78px; color: var(--primary); }
 .full-competition-table thead th:first-child { background: #f7f6fc; }
-.full-player-cell { display: flex; align-items: center; gap: 8px; }
+.full-player-cell { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.full-player-cell .player { flex: 1; min-width: 0; }
 .full-player-cell > .rank { min-width: 21px; }
 .full-competition-table .full-total { font-size: 15px; font-weight: 950; color: var(--primary); }
 .full-competition-table tr.me td,.full-competition-table tr.me th { background: #f1eeff; }
 .full-competition-note { color: var(--muted); font-size: 11px; padding: 10px 15px; margin: 0; }
 .full-competition-note a { color: var(--primary); font-weight: 800; }
+@media (max-width: 600px) {
+  .full-competition-table { min-width: 570px; font-size: 11px; }
+  .full-competition-table th,.full-competition-table td { padding: 8px 4px; }
+  .full-competition-table thead th { font-size: 9px; }
+  .full-competition-table th:first-child { width: 122px; }
+  .full-competition-table .full-total-heading { width: 64px; }
+  .full-competition-table .full-total { font-size: 13px; }
+  .full-player-cell { gap: 3px; }
+  .full-player-cell > .rank { min-width: 14px; font-size: 10px; }
+  .full-player-cell .player:has(> .league-badges) { display: grid; grid-template-columns: 23px minmax(0,1fr); gap: 2px 4px; font-size: 11px; text-align: left; }
+  .full-player-cell .player > .club-crest { grid-row: 1 / 3; grid-column: 1; width: 23px; height: 23px; font-size: 23px; border-radius: 7px; }
+  .full-player-cell .player > span:last-child { grid-column: 2; grid-row: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .full-player-cell .player > .league-badges { grid-column: 2; grid-row: 2; font-size: 10px; }
+  .full-player-cell .you-label { display: none; }
+}
 .this-week-standings { overflow: hidden; margin-bottom: 14px; padding: 0; box-shadow: none; }
 .this-week-standings > header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 17px 18px; color: white; background: linear-gradient(120deg,#3723b5,#694cf4); }
 .this-week-standings > header h2 { margin: 1px 0 3px; color: white; }
