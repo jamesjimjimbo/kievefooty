@@ -7,14 +7,15 @@ import {ClubCrest} from "@/components/club-crest";
 import {SeasonMarketCard,type SeasonMarket} from "@/components/season-market-card";
 import { HOME_SPECIAL_SLUGS } from "@/lib/home-specials";
 import {createClient} from "@/lib/supabase/server";
-import {SpecialBetsGrid} from "@/components/special-bets-grid";
+import {SpecialBetsGrid,loadSpecialBets,type SpecialBetRow} from "@/components/special-bets-grid";
 
 export const metadata:Metadata={title:"Season competitions"};
 export const dynamic="force-dynamic";
 
 type MarketRow={
   id:string;slug:string;title:string;description:string;selection_help:string;
-  min_selections:number;max_selections:number;payout_label:string;lock_at:string;status:string;final_option_ids:string[];
+  min_selections:number;max_selections:number;payout_label:string;lock_at:string;status:string;final_option_ids:string[];current_option_ids:string[];
+  points_per_correct:number;wrong_points:number;stake_points:number;scoring_type:string;
   season_market_options:{id:string;label:string;sort_order:number;odds:number|string|null}[];
 };
 type EntryRow={market_id:string;user_id:string;option_ids:string[];profiles:{display_name:string;crest_url:string|null}|null};
@@ -31,13 +32,16 @@ export default async function CompetitionsPage(){
   const {data:{user}}=await supabase.auth.getUser();
   if(!user)redirect("/auth/sign-in");
   const [{data:marketData,error},{data:entryData},{data:profileData},{data:tableData}]=await Promise.all([
-    supabase.from("season_markets").select("id,slug,title,description,selection_help,min_selections,max_selections,payout_label,lock_at,status,final_option_ids,season_market_options(id,label,sort_order,odds)").not("slug","in",`(${HOME_SPECIAL_SLUGS.join(",")})`).order("display_order"),
+    supabase.from("season_markets").select("id,slug,title,description,selection_help,min_selections,max_selections,payout_label,lock_at,status,final_option_ids,current_option_ids,points_per_correct,wrong_points,stake_points,scoring_type,season_market_options(id,label,sort_order,odds)").not("slug","in",`(${HOME_SPECIAL_SLUGS.join(",")})`).order("display_order"),
     supabase.from("season_market_entries").select("market_id,user_id,option_ids,profiles(display_name,crest_url)"),
     supabase.from("profiles").select("id,display_name,crest_url").order("display_name"),
     supabase.from("league_table_snapshots").select("captured_at,position,team_name,played,points").order("captured_at",{ascending:false}).order("position").limit(20),
   ]);
   if(error)return <AppShell><main className="content"><div className="page-head"><div><p className="eyebrow">Season-long</p><h1>Competitions</h1></div></div><div className="notice">Season competitions are ready in the app, but the database update still needs to be applied.</div></main></AppShell>;
   const allEntries=(entryData??[]) as unknown as EntryRow[];
+  const players=(profileData??[]) as ProfileRow[];
+  const leagueTable=(tableData??[]) as LeagueTableRow[];
+  const specialBets=await loadSpecialBets(supabase,players);
   const entries=new Map(allEntries.filter(entry=>entry.user_id===user.id).map(entry=>[entry.market_id,entry.option_ids]));
   const now=Date.now();
   const markets=((marketData??[]) as unknown as MarketRow[]).map(row=>({
@@ -67,8 +71,9 @@ export default async function CompetitionsPage(){
     });
   return <AppShell><main className="content content-wide competitions-page">
     <div className="page-head"><div><p className="eyebrow">The long game</p><h1>Season competitions</h1><p className="subtle">{open.length?"Make the big calls now.":"The league has made its calls. Track every prediction below."}</p></div>{open.length>0&&<span className="pill live"><Sparkles size={13}/>{open.length} open</span>}</div>
-    {revealed.length>0&&<PredictionWall markets={revealed} profiles={(profileData??[]) as ProfileRow[]} leagueTable={(tableData??[]) as LeagueTableRow[]}/>}
-    <SpecialBetsGrid supabase={supabase} players={(profileData??[]) as ProfileRow[]}/>
+    <CompetitionSummary markets={(marketData??[]) as unknown as MarketRow[]} entries={allEntries} players={players} leagueTable={leagueTable} specialBets={specialBets}/>
+    {revealed.length>0&&<PredictionWall markets={revealed} profiles={players} leagueTable={leagueTable}/>}
+    <SpecialBetsGrid players={players} {...specialBets}/>
     {entryMarkets.length>0&&<>
       <div className="section-label competition-picks-heading"><div><p className="eyebrow">{open.length?"Your entry card":"Coming later"}</p><h2>{open.length?"Make your picks":"Future competitions"}</h2><p className="subtle">{open.length?"Open competitions can be saved or updated until their deadline.":"These markets will open closer to the action."}</p></div><ArrowDown size={19}/></div>
       <div className="market-grid">{entryMarkets.map(market=><SeasonMarketCard key={market.id} market={market}/>)}</div>
@@ -96,8 +101,15 @@ type PredictionMarker={symbol:string;label:string;className:string;result?:PickR
 // https://www.efl.com/news/2026/december/17/carabao-cup-semi-final-draw--man-city-v-everton--liverpool-v-palace/
 const carabaoSurvivors=new Set(["Manchester City","Everton","Liverpool","Crystal Palace"]);
 
+const confirmedSackings=[
+  {club:"Manchester United",manager:"Michael Carrick",date:"Nov 12",source:"https://www.manutd.com/en/news/club-statement-on-michael-carrick-departure"},
+  {club:"Crystal Palace",manager:"Pierre Sage",date:"Nov 12",source:"https://www.cpfc.co.uk/news/announcement/statement-pierre-sage/"},
+];
+const sackedClubs=new Set(confirmedSackings.map(item=>item.club));
+
 function pickResult(market:RevealedMarket,selection:string):PickResult|undefined{
   if(market.settled)return market.winningOptions.includes(selection)?"won":"lost";
+  if(market.slug==="manager-exit"&&sackedClubs.has(selection))return "won";
   if(market.slug==="carabao-cup-winner"&&!carabaoSurvivors.has(selection))return "lost";
   // Reported appointment only: no ledger changes or final result until confirmed.
   if(market.slug==="next-usmnt-manager")return selection.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()==="roberto martinez"?"provisional-won":"provisional-lost";
@@ -129,6 +141,7 @@ function PredictionWall({markets,profiles,leagueTable}:{markets:RevealedMarket[]
   return <section className="prediction-wall">
     <div className="section-label"><div><p className="eyebrow">Cards on the table</p><h2>League prediction grid</h2><p className="prediction-wall-intro">Every club call in one view. Scroll sideways to see the whole league.</p></div></div>
     <div className="prediction-legend">{Object.values(TEAM_MARKERS).map(marker=><span key={marker.symbol}><i className={marker.className}>{marker.symbol}</i>{marker.label}</span>)}<span><i className="prediction-lost">×</i>No payout / eliminated</span><span><i className="prediction-won">✓</i>Correct</span></div>
+    <div className="manager-sack-callout"><b>Manager sackings confirmed · +10 per correct club</b>{confirmedSackings.map(item=><a key={item.club} href={item.source} target="_blank" rel="noreferrer"><span>✓</span> {item.club} — {item.manager} ({item.date})</a>)}<small>Other picks remain live; survival penalties are decided at season end.</small></div>
     <PredictionMatrix title="Premier League predictions" rowLabel="Club" rows={teams} entrants={entrants} renderCell={(team,entrant)=><MarkerStack markers={teamPicks.get(`${entrant.id}:${team}`)??[]}/>}/>
     <CurrentTableProjection markets={teamMarkets} entrants={entrants} table={leagueTable}/>
     {cupMarkets.length>0&&<DomesticCupPredictionGrid markets={cupMarkets} entrants={entrants}/>}
@@ -162,6 +175,51 @@ function projectedMarket(position:number){
   if(position>=5&&position<=7)return "fifth-to-seventh";
   if(position>=18)return "relegation";
   return null;
+}
+
+function CompetitionSummary({markets,entries,players,leagueTable,specialBets}:{
+  markets:MarketRow[];entries:EntryRow[];players:ProfileRow[];leagueTable:LeagueTableRow[];
+  specialBets:{rows:SpecialBetRow[];unavailable:boolean};
+}){
+  type SummaryRow={id:string;title:string;status:string;values:Map<string,number|null>};
+  const rows:SummaryRow[]=[];
+  const now=Date.now();
+  for(const market of markets.filter(m=>m.slug!=="next-usmnt-manager")){
+    const visible=market.status==="settled"||market.status==="locked"||Date.parse(market.lock_at)<=now;
+    const options=new Map(market.season_market_options.map(o=>[o.id,o]));
+    const position=POSITION_MARKETS[market.slug];
+    const manager=market.slug==="manager-exit";
+    const settled=market.status==="settled";
+    const positionResults=leagueTable.filter(row=>projectedMarket(row.position)===market.slug).map(row=>row.team_name);
+    const resultIds=settled?market.final_option_ids:market.current_option_ids;
+    const status=!visible?"Opens later":settled?"Final result":position?"Projected · current PL table":manager?"Confirmed sackings · not yet credited":resultIds.length?"Projected · saved result":"Pending";
+    const values=new Map<string,number|null>();
+    if(visible)for(const entry of entries.filter(e=>e.market_id===market.id)){
+      const picks=entry.option_ids;
+      const labels=picks.map(id=>options.get(id)?.label??"");
+      let value:number|null=null;
+      if(!settled&&position&&leagueTable.length)value=labels.filter(label=>positionResults.includes(label)).length*position.points;
+      else if(!settled&&manager)value=labels.filter(label=>sackedClubs.has(label)).length*Number(market.points_per_correct);
+      else if(settled||resultIds.length){
+        const correct=picks.filter(id=>resultIds.includes(id)).length;
+        if(market.scoring_type==="fixed_each")value=correct*Number(market.points_per_correct);
+        else if(market.scoring_type==="binary_each")value=correct*Number(market.points_per_correct)+(settled?(picks.length-correct)*Number(market.wrong_points):0);
+        else if(market.scoring_type==="odds_bet")value=correct?Number(market.stake_points)*Number(options.get(picks[0])?.odds??0):Number(market.wrong_points);
+      }else if(market.slug==="carabao-cup-winner"&&labels.length&&labels.every(label=>!carabaoSurvivors.has(label)))value=0;
+      values.set(entry.user_id,value);
+    }
+    rows.push({id:market.id,title:market.title,status,values});
+  }
+  for(const row of specialBets.rows)rows.push({id:row.id,title:row.title,status:row.detail+" · ledger",values:new Map([...row.cells].map(([id,cell])=>[id,cell.points]))});
+  const fmt=(value:number)=>Number(value.toFixed(2)).toString();
+  return <section className="competition-summary"><div className="section-label"><div><p className="eyebrow">The big picture</p><h2>Competition points summary</h2><p className="prediction-wall-intro">Current-table projections, confirmed sackings and actual special-bet returns. Pending outcomes are excluded from the total; this is not the official league score.</p></div></div>
+    {specialBets.unavailable&&<p className="notice">Special-bet credits are temporarily unavailable; totals are incomplete.</p>}
+    <div className="card prediction-matrix-card"><div className="prediction-matrix-scroll"><table className="prediction-matrix special-bets-matrix competition-summary-matrix" aria-label="Competition points summary by player">
+      <thead><tr><th scope="col">Competition</th>{players.map(player=><th scope="col" key={player.id}><Link href={`/players/${player.id}`}><ClubCrest seed={player.id} label={player.display_name} imageUrl={player.crest_url} size="sm"/><span>{player.display_name}</span></Link></th>)}</tr></thead>
+      <tbody>{rows.map(row=><tr key={row.id}><th scope="row"><b>{row.title}</b><small>{row.status}</small></th>{players.map(player=>{const value=row.values.get(player.id);return <td key={player.id} className={value!=null&&value>0?"special-won":value!=null&&value<0?"special-lost":""}>{value==null?<span className="special-no-pick" title="No scored outcome yet">—</span>:<b>{fmt(value)}</b>}</td>})}</tr>)}
+      <tr className="special-total"><th scope="row">Total shown <small>Credited + confirmed + projected</small></th>{players.map(player=><td key={player.id}><b>{fmt(rows.reduce((sum,row)=>sum+(row.values.get(player.id)??0),0))}</b></td>)}</tr></tbody>
+    </table></div></div>
+  </section>;
 }
 
 function CurrentTableProjection({markets,entrants,table}:{markets:RevealedMarket[];entrants:ProfileRow[];table:LeagueTableRow[]}){
@@ -212,7 +270,7 @@ function uniqueEntrants(markets:RevealedMarket[]):ProfileRow[]{
 
 function MarkerStack({markers}:{markers:PredictionMarker[]}){
   if(!markers.length)return null;
-  return <span className="prediction-marker-stack">{markers.map(marker=><i className={`${marker.className} ${marker.result?`prediction-${marker.result}`:""}`} title={marker.label+resultLabel(marker.result)} aria-label={marker.label+resultLabel(marker.result)} key={marker.symbol}>{marker.symbol}</i>)}</span>;
+  return <span className="prediction-marker-stack">{markers.map(marker=>{const cupEliminated=marker.result==="lost"&&(marker.className==="cup-winner"||marker.className==="fa-cup-winner");return <i className={`${marker.className} ${cupEliminated?"cup-eliminated":marker.result?`prediction-${marker.result}`:""}`} title={marker.label+resultLabel(marker.result)} aria-label={marker.label+resultLabel(marker.result)} key={marker.symbol}>{marker.symbol}{cupEliminated&&<span className="cup-elimination-cross" aria-hidden="true"/>}</i>})}</span>;
 }
 
 function PredictionMatrix({title,rowLabel,rows,entrants,renderCell}:{

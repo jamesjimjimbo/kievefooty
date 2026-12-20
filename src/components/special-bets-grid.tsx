@@ -12,12 +12,12 @@ type Market={id:string;title:string;slug:string;lock_at:string;status:string;sta
 type Entry={id:string;market_id:string;user_id:string;option_ids:string[]};
 type Ledger={user_id:string;reference_type:string;reference_id:string;type:string;amount:number|string};
 type Cell={selection:string;price?:string;points:number|null};
-type Row={id:string;title:string;detail:string;date:string;cells:Map<string,Cell>};
+export type SpecialBetRow={id:string;title:string;detail:string;date:string;cells:Map<string,Cell>};
 
 const number=(value:number)=>Number(value.toFixed(2)).toString();
 const specials=[...HOME_SPECIAL_SLUGS,"next-usmnt-manager"];
 
-export async function SpecialBetsGrid({supabase,players}:{supabase:SupabaseClient;players:Player[]}){
+export async function loadSpecialBets(supabase:SupabaseClient,players:Player[]){
   const now=new Date().toISOString();
   const [{data:fixtureData,error:fixtureError},{data:marketData,error:marketError}]=await Promise.all([
     supabase.from("fixtures").select("id,kickoff_at,status,home_score,away_score,home:teams!fixtures_home_team_id_fkey(name),away:teams!fixtures_away_team_id_fkey(name),week:competition_weeks(number)").eq("is_manager_special",true).lte("kickoff_at",now).order("kickoff_at"),
@@ -46,7 +46,7 @@ export async function SpecialBetsGrid({supabase,players}:{supabase:SupabaseClien
     const matched=ledger.filter(l=>l.user_id===userId&&ids.includes(l.reference_id)&&types.includes(l.type)&&(!referenceTypes||referenceTypes.includes(l.reference_type)));
     return matched.length?matched.reduce((sum,l)=>sum+Number(l.amount),0):null;
   };
-  const rows:Row[]=[];
+  const rows:SpecialBetRow[]=[];
   for(const fixture of fixtures){
     const home=fixture.home?.name??"Home",away=fixture.away?.name??"Away";
     const title=home==="Under 3:55"?"Marathon over/under":`${home} vs ${away}`;
@@ -74,6 +74,10 @@ export async function SpecialBetsGrid({supabase,players}:{supabase:SupabaseClien
     rows.push({id:market.id,title:market.title,date:market.lock_at,detail:market.status==="settled"?(winners.join(", ")||"Settled"):"Awaiting settlement",cells});
   }
   rows.sort((a,b)=>a.date.localeCompare(b.date));
+  return {rows,unavailable};
+}
+
+export function SpecialBetsGrid({players,rows,unavailable}:{players:Player[];rows:SpecialBetRow[];unavailable:boolean}){
   return <section className="special-bets-grid">
     <div className="section-label"><div><p className="eyebrow">The side quests</p><h2>Special bets</h2><p className="prediction-wall-intro">Every revealed one-off bet, locked odds and credited returns. Pending settlements are not included in totals.</p></div></div>
     {unavailable?<div className="notice">The special-bet ledger could not be fully loaded. Try again later.</div>:<div className="card prediction-matrix-card"><div className="prediction-matrix-scroll">
