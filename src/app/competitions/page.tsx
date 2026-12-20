@@ -13,14 +13,14 @@ export const dynamic="force-dynamic";
 
 type MarketRow={
   id:string;slug:string;title:string;description:string;selection_help:string;
-  min_selections:number;max_selections:number;payout_label:string;lock_at:string;status:string;
+  min_selections:number;max_selections:number;payout_label:string;lock_at:string;status:string;final_option_ids:string[];
   season_market_options:{id:string;label:string;sort_order:number;odds:number|string|null}[];
 };
 type EntryRow={market_id:string;user_id:string;option_ids:string[];profiles:{display_name:string;crest_url:string|null}|null};
 type ProfileRow={id:string;display_name:string;crest_url:string|null};
 type LeagueTableRow={captured_at:string;position:number;team_name:string;played:number;points:number};
 type RevealedMarket={
-  id:string;slug:string;title:string;options:string[];
+  id:string;slug:string;title:string;options:string[];settled:boolean;winningOptions:string[];
   entries:{userId:string;name:string;crestUrl:string|null;selections:string[]}[];
 };
 
@@ -30,7 +30,7 @@ export default async function CompetitionsPage(){
   const {data:{user}}=await supabase.auth.getUser();
   if(!user)redirect("/auth/sign-in");
   const [{data:marketData,error},{data:entryData},{data:profileData},{data:tableData}]=await Promise.all([
-    supabase.from("season_markets").select("id,slug,title,description,selection_help,min_selections,max_selections,payout_label,lock_at,status,season_market_options(id,label,sort_order,odds)").not("slug","in",`(${HOME_SPECIAL_SLUGS.join(",")})`).order("display_order"),
+    supabase.from("season_markets").select("id,slug,title,description,selection_help,min_selections,max_selections,payout_label,lock_at,status,final_option_ids,season_market_options(id,label,sort_order,odds)").not("slug","in",`(${HOME_SPECIAL_SLUGS.join(",")})`).order("display_order"),
     supabase.from("season_market_entries").select("market_id,user_id,option_ids,profiles(display_name,crest_url)"),
     supabase.from("profiles").select("id,display_name,crest_url").order("display_name"),
     supabase.from("league_table_snapshots").select("captured_at,position,team_name,played,points").order("captured_at",{ascending:false}).order("position").limit(20),
@@ -55,7 +55,8 @@ export default async function CompetitionsPage(){
     .map(market=>{
       const labels=new Map((market.season_market_options??[]).map(option=>[option.id,option.label]));
       return {
-        id:market.id,slug:market.slug,title:market.title,
+        id:market.id,slug:market.slug,title:market.title,settled:market.status==="settled",
+        winningOptions:(market.final_option_ids??[]).map(id=>labels.get(id)).filter((label):label is string=>Boolean(label)),
         options:(market.season_market_options??[]).map(option=>option.label),
         entries:allEntries.filter(entry=>entry.market_id===market.id).map(entry=>({
           userId:entry.user_id,name:entry.profiles?.display_name??"Player",crestUrl:entry.profiles?.crest_url??null,
@@ -86,6 +87,24 @@ const CUP_MARKETS:Record<string,{eyebrow:string;title:string;symbol:string;label
   "fa-cup-winner":{eyebrow:"FA Cup",title:"FA Cup winner picks",symbol:"FA",label:"FA Cup winner",className:"fa-cup-winner"},
 };
 
+type PickResult="won"|"lost"|"provisional-won"|"provisional-lost";
+type PredictionMarker={symbol:string;label:string;className:string;result?:PickResult};
+
+// EFL semi-final draw, 17 December 2026:
+// https://www.efl.com/news/2026/december/17/carabao-cup-semi-final-draw--man-city-v-everton--liverpool-v-palace/
+const carabaoSurvivors=new Set(["Manchester City","Everton","Liverpool","Crystal Palace"]);
+
+function pickResult(market:RevealedMarket,selection:string):PickResult|undefined{
+  if(market.settled)return market.winningOptions.includes(selection)?"won":"lost";
+  if(market.slug==="carabao-cup-winner"&&!carabaoSurvivors.has(selection))return "lost";
+  // Reported appointment only: no ledger changes or final result until confirmed.
+  if(market.slug==="next-usmnt-manager")return selection.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()==="roberto martinez"?"provisional-won":"provisional-lost";
+}
+
+function resultLabel(result:PickResult|undefined){
+  return result==="lost"?" · No payout":result==="won"?" · Correct":result==="provisional-lost"?" · Reported outcome, not confirmed":result==="provisional-won"?" · Reported favorite, not confirmed":"";
+}
+
 function PredictionWall({markets,profiles,leagueTable}:{markets:RevealedMarket[];profiles:ProfileRow[];leagueTable:LeagueTableRow[]}){
   const teamMarkets=markets.filter(market=>TEAM_MARKERS[market.slug]);
   const cupMarkets=markets.filter(market=>CUP_MARKETS[market.slug]);
@@ -94,26 +113,26 @@ function PredictionWall({markets,profiles,leagueTable}:{markets:RevealedMarket[]
   const entrants=profiles.length?profiles:uniqueEntrants(markets);
   const teams=[...new Set(teamMarkets.flatMap(market=>market.options))].sort((a,b)=>a.localeCompare(b));
   const goldenBootPlayers=[...new Set(goldenBoot?.entries.flatMap(entry=>entry.selections)??[])].sort((a,b)=>a.localeCompare(b));
-  const teamPicks=new Map<string,{symbol:string;label:string;className:string}[]>();
+  const teamPicks=new Map<string,PredictionMarker[]>();
   for(const market of teamMarkets){
     const marker=TEAM_MARKERS[market.slug];
     for(const entry of market.entries){
       for(const team of entry.selections){
         const key=`${entry.userId}:${team}`;
-        teamPicks.set(key,[...(teamPicks.get(key)??[]),marker]);
+        teamPicks.set(key,[...(teamPicks.get(key)??[]),{...marker,result:pickResult(market,team)}]);
       }
     }
   }
   const goldenBootPicks=new Set(goldenBoot?.entries.flatMap(entry=>entry.selections.map(player=>`${entry.userId}:${player}`))??[]);
   return <section className="prediction-wall">
     <div className="section-label"><div><p className="eyebrow">Cards on the table</p><h2>League prediction grid</h2><p className="prediction-wall-intro">Every club call in one view. Scroll sideways to see the whole league.</p></div></div>
-    <div className="prediction-legend">{Object.values(TEAM_MARKERS).map(marker=><span key={marker.symbol}><i className={marker.className}>{marker.symbol}</i>{marker.label}</span>)}</div>
+    <div className="prediction-legend">{Object.values(TEAM_MARKERS).map(marker=><span key={marker.symbol}><i className={marker.className}>{marker.symbol}</i>{marker.label}</span>)}<span><i className="prediction-lost">×</i>No payout / eliminated</span><span><i className="prediction-won">✓</i>Correct</span></div>
     <PredictionMatrix title="Premier League predictions" rowLabel="Club" rows={teams} entrants={entrants} renderCell={(team,entrant)=><MarkerStack markers={teamPicks.get(`${entrant.id}:${team}`)??[]}/>}/>
     <CurrentTableProjection markets={teamMarkets} entrants={entrants} table={leagueTable}/>
     {cupMarkets.length>0&&<DomesticCupPredictionGrid markets={cupMarkets} entrants={entrants}/>}
     {goldenBoot&&<div className="golden-boot-grid">
       <div className="section-label"><div><p className="eyebrow">Golden Boot</p><h2>Top-scorer picks</h2><p className="prediction-wall-intro">Only selected players are shown.</p></div></div>
-      <PredictionMatrix title="Golden Boot predictions" rowLabel="Player" rows={goldenBootPlayers} entrants={entrants} renderCell={(player,entrant)=>goldenBootPicks.has(`${entrant.id}:${player}`)?<span className="golden-boot-pick" title="Golden Boot pick">⚽</span>:null}/>
+      <PredictionMatrix title="Golden Boot predictions" rowLabel="Player" rows={goldenBootPlayers} entrants={entrants} renderCell={(player,entrant)=>goldenBootPicks.has(`${entrant.id}:${player}`)?<MarkerStack markers={[{symbol:"⚽",label:"Golden Boot pick",className:"golden-boot-pick",result:pickResult(goldenBoot,player)}]}/>:null}/>
     </div>}
     {usmntManager&&<SpecialMarketPredictionGrid market={usmntManager} entrants={entrants}/>}
   </section>;
@@ -123,8 +142,8 @@ function SpecialMarketPredictionGrid({market,entrants}:{market:RevealedMarket;en
   const selections=[...new Set(market.entries.flatMap(entry=>entry.selections))].sort((a,b)=>a.localeCompare(b));
   const picks=new Set(market.entries.flatMap(entry=>entry.selections.map(selection=>`${entry.userId}:${selection}`)));
   return <div className="golden-boot-grid">
-    <div className="section-label"><div><p className="eyebrow">USMNT special</p><h2>Next permanent-manager picks</h2><p className="prediction-wall-intro">Who the league backed to become the next permanent USMNT manager after Mauricio Pochettino.</p></div></div>
-    <PredictionMatrix title="Next USMNT manager predictions" rowLabel="Candidate" rows={selections} entrants={entrants} renderCell={(selection,entrant)=>picks.has(`${entrant.id}:${selection}`)?<span className="golden-boot-pick" title="Next USMNT manager pick">🇺🇸</span>:null}/>
+    <div className="section-label"><div><p className="eyebrow">USMNT special</p><h2>Next permanent-manager picks</h2><p className="prediction-wall-intro">{market.settled?"Official result recorded.":"Roberto Martínez is reportedly set to take the job. Amber crosses are provisional; no points awarded until confirmed."}</p></div></div>
+    <PredictionMatrix title="Next USMNT manager predictions" rowLabel="Candidate" rows={selections} entrants={entrants} renderCell={(selection,entrant)=>picks.has(`${entrant.id}:${selection}`)?<MarkerStack markers={[{symbol:"🇺🇸",label:"Next USMNT manager pick",className:"golden-boot-pick",result:pickResult(market,selection)}]}/>:null}/>
   </div>;
 }
 
@@ -165,13 +184,13 @@ function CurrentTableProjection({markets,entrants,table}:{markets:RevealedMarket
 
 function DomesticCupPredictionGrid({markets,entrants}:{markets:RevealedMarket[];entrants:ProfileRow[]}){
   const clubs=[...new Set(markets.flatMap(market=>market.entries.flatMap(entry=>entry.selections)))].sort((a,b)=>a.localeCompare(b));
-  const picks=new Map<string,{symbol:string;label:string;className:string}[]>();
+  const picks=new Map<string,PredictionMarker[]>();
   for(const market of markets){
     const marker=CUP_MARKETS[market.slug];
     for(const entry of market.entries){
       for(const club of entry.selections){
         const key=`${entry.userId}:${club}`;
-        picks.set(key,[...(picks.get(key)??[]),marker]);
+        picks.set(key,[...(picks.get(key)??[]),{...marker,result:pickResult(market,club)}]);
       }
     }
   }
@@ -189,9 +208,9 @@ function uniqueEntrants(markets:RevealedMarket[]):ProfileRow[]{
   return [...people.values()].sort((a,b)=>a.display_name.localeCompare(b.display_name));
 }
 
-function MarkerStack({markers}:{markers:{symbol:string;label:string;className:string}[]}){
+function MarkerStack({markers}:{markers:PredictionMarker[]}){
   if(!markers.length)return null;
-  return <span className="prediction-marker-stack">{markers.map(marker=><i className={marker.className} title={marker.label} aria-label={marker.label} key={marker.symbol}>{marker.symbol}</i>)}</span>;
+  return <span className="prediction-marker-stack">{markers.map(marker=><i className={`${marker.className} ${marker.result?`prediction-${marker.result}`:""}`} title={marker.label+resultLabel(marker.result)} aria-label={marker.label+resultLabel(marker.result)} key={marker.symbol}>{marker.symbol}</i>)}</span>;
 }
 
 function PredictionMatrix({title,rowLabel,rows,entrants,renderCell}:{
