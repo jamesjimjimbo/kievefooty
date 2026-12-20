@@ -4,6 +4,8 @@ import { StandingsBoard,type ChallengeHistory,type StandingPlayer } from "@/comp
 import { createClient } from "@/lib/supabase/server";
 import {createAdminClient} from "@/lib/supabase/admin";
 import {featuredStreakMap,type FeaturedStreakSubmission} from "@/lib/featured-streaks";
+import {loadSpecialBets} from "@/components/special-bets-grid";
+import {seasonProjectionRows,type ProjectionMarket,type ProjectionEntry,type ProjectionTableRow} from "@/lib/season-projections";
 export const metadata:Metadata={title:"Standings"};export const dynamic="force-dynamic";
 type HistoryRow={
   week_number:number;week_label:string;week_end:string;user_id:string;display_name:string;
@@ -37,14 +39,20 @@ async function loadScoreBuckets(){
 export default async function Page(){
   const supabase=await createClient();if(!supabase)redirect("/auth/sign-in");
   const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
-  const [{data:first},{data:second},{data:overall},{data:projected},{data:accuracyData},{data:historyData},{data:profiles},{data:challengeData},scoreBuckets]=await Promise.all([
+  const [{data:first},{data:second},{data:overall},{data:projected},{data:accuracyData},{data:historyData},{data:profiles},{data:challengeData},scoreBuckets,marketResult,entryResult,tableResult]=await Promise.all([
     supabase.rpc("get_standings",{p_half:"first"}),supabase.rpc("get_standings",{p_half:"second"}),supabase.rpc("get_standings",{p_half:null}),supabase.rpc("get_projected_standings"),
     supabase.from("weekly_submissions").select("user_id,week:competition_weeks(number,start_date),picks(kind,is_correct)"),
     supabase.rpc("get_standings_history"),
-    supabase.from("profiles").select("id,crest_url"),
+    supabase.from("profiles").select("id,display_name,crest_url"),
     supabase.from("challenges").select("id,challenger_id,opponent_id,challenger_weekly_net,opponent_weekly_net,settled_at,week:competition_weeks(number,label,lock_at),challenger:profiles!challenges_challenger_id_fkey(display_name,crest_url),opponent:profiles!challenges_opponent_id_fkey(display_name,crest_url)").order("created_at",{ascending:false}),
     loadScoreBuckets(),
+    supabase.from("season_markets").select("id,slug,title,status,lock_at,final_option_ids,current_option_ids,points_per_correct,wrong_points,stake_points,scoring_type,season_market_options(id,label,odds)").order("display_order"),
+    supabase.from("season_market_entries").select("market_id,user_id,option_ids"),
+    supabase.from("league_table_snapshots").select("position,team_name").order("captured_at",{ascending:false}).order("position").limit(20),
   ]);
+  const sideBets=await loadSpecialBets(supabase,profiles??[]);
+  const forecastReady=!marketResult.error&&!entryResult.error&&!tableResult.error&&!sideBets.unavailable;
+  const forecasts=forecastReady?seasonProjectionRows((marketResult.data??[]) as unknown as ProjectionMarket[],(entryResult.data??[]) as ProjectionEntry[],(tableResult.data??[]) as ProjectionTableRow[]):[];
   const streaks=featuredStreakMap((accuracyData??[]) as unknown as FeaturedStreakSubmission[]);
   const crestMap=new Map((profiles??[]).map(profile=>[profile.id,profile.crest_url as string|null]));
   const map=new Map<string,StandingPlayer>();
@@ -53,10 +61,14 @@ export default async function Page(){
   for(const row of second??[]){const p=map.get(row.user_id);if(p)p.second=Number(row.score)}
   if(scoreBuckets)for(const player of map.values()){
     const bucket=scoreBuckets.get(player.id)??{streaksChallenges:0,firstCasino:0,secondCasino:0};
-    // Reconcile against the official full total. What remains is season markets
-    // and non-half adjustments; weekly specials already counted in a half stay there.
     const round=(value:number)=>Math.round(value*100)/100;
-    player.breakdown={...bucket,competition:round(player.overall-player.first-player.second-bucket.streaksChallenges-bucket.firstCasino-bucket.secondCasino)};
+    // Reclassify already-credited side bets into the competition column, so the
+    // full table and Competitions summary have the same grouping without double counting.
+    const specialInHalf=(half:string)=>sideBets.unavailable?0:sideBets.rows.filter(row=>row.half===half).reduce((sum,row)=>sum+(row.cells.get(player.id)?.points??0),0);
+    const firstNormal=round(player.first-specialInHalf("first")),secondNormal=round(player.second-specialInHalf("second"));
+    const competition=round(player.overall-firstNormal-secondNormal-bucket.streaksChallenges-bucket.firstCasino-bucket.secondCasino);
+    const extra=forecastReady?round(forecasts.filter(row=>!row.settled).reduce((sum,row)=>sum+(row.values.get(player.id)??0),0)):undefined;
+    player.breakdown={...bucket,firstNormal,secondNormal,competition,forecast:extra===undefined?undefined:round(competition+extra)};
   }
   for(const row of projected??[]){const p=map.get(row.user_id);if(p){p.projected=Number(row.score);p.seasonProjection=Number(row.season_projection)}}
   for(const submission of (accuracyData??[]) as unknown as FeaturedStreakSubmission[]){

@@ -6,13 +6,13 @@ import {HOME_SPECIAL_SLUGS} from "@/lib/home-specials";
 import {createAdminClient} from "@/lib/supabase/admin";
 
 type Player={id:string;display_name:string;crest_url:string|null};
-type Fixture={id:string;kickoff_at:string;status:string;home_score:number|null;away_score:number|null;home:{name:string}|null;away:{name:string}|null;week:{number:number}|null};
+type Fixture={id:string;kickoff_at:string;status:string;home_score:number|null;away_score:number|null;home:{name:string}|null;away:{name:string}|null;week:{number:number;half:"first"|"second"|null}|null};
 type Pick={id:string;fixture_id:string;selected_outcome:string;stake:number;odds:number;submission:{user_id:string}|null};
 type Market={id:string;title:string;slug:string;lock_at:string;status:string;stake_points:number;final_option_ids:string[];season_market_options:{id:string;label:string;odds:number|null}[]};
 type Entry={id:string;market_id:string;user_id:string;option_ids:string[]};
 type Ledger={user_id:string;reference_type:string;reference_id:string;type:string;amount:number|string};
 type Cell={selection:string;price?:string;points:number|null};
-export type SpecialBetRow={id:string;title:string;detail:string;date:string;cells:Map<string,Cell>};
+export type SpecialBetRow={id:string;title:string;detail:string;date:string;half?:"first"|"second"|null;cells:Map<string,Cell>};
 
 const number=(value:number)=>Number(value.toFixed(2)).toString();
 const specials=[...HOME_SPECIAL_SLUGS,"next-usmnt-manager"];
@@ -20,7 +20,7 @@ const specials=[...HOME_SPECIAL_SLUGS,"next-usmnt-manager"];
 export async function loadSpecialBets(supabase:SupabaseClient,players:Player[]){
   const now=new Date().toISOString();
   const [{data:fixtureData,error:fixtureError},{data:marketData,error:marketError}]=await Promise.all([
-    supabase.from("fixtures").select("id,kickoff_at,status,home_score,away_score,home:teams!fixtures_home_team_id_fkey(name),away:teams!fixtures_away_team_id_fkey(name),week:competition_weeks(number)").eq("is_manager_special",true).lte("kickoff_at",now).order("kickoff_at"),
+    supabase.from("fixtures").select("id,kickoff_at,status,home_score,away_score,home:teams!fixtures_home_team_id_fkey(name),away:teams!fixtures_away_team_id_fkey(name),week:competition_weeks(number,half)").eq("is_manager_special",true).lte("kickoff_at",now).order("kickoff_at"),
     supabase.from("season_markets").select("id,title,slug,lock_at,status,stake_points,final_option_ids,season_market_options(id,label,odds)").in("slug",specials).lte("lock_at",now),
   ]);
   const fixtures=(fixtureData??[]) as unknown as Fixture[];
@@ -59,7 +59,7 @@ export async function loadSpecialBets(supabase:SupabaseClient,players:Player[]){
       const points=credit(player.id,[fixture.id],["admin_adjustment"],["fixture"]);
       if(points!==null&&!cells.has(player.id))cells.set(player.id,{selection:"Mental health",points});
     }
-    rows.push({id:fixture.id,title,date:fixture.kickoff_at,detail:`W${fixture.week?.number??"—"} · ${fixture.status==="final"?`${fixture.home_score}–${fixture.away_score}`:"Awaiting result"}`,cells});
+    rows.push({id:fixture.id,title,date:fixture.kickoff_at,half:fixture.week?.half,detail:`W${fixture.week?.number??"—"} · ${fixture.status==="final"?`${fixture.home_score}–${fixture.away_score}`:"Awaiting result"}`,cells});
   }
   for(const market of markets){
     const cells=new Map<string,Cell>();

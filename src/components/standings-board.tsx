@@ -9,7 +9,7 @@ import {LeagueBadges,PaymentLegend,FirstHalfChampionBanner,firstHalfChampionId} 
 export type StandingPlayer={
   id:string;name:string;crestUrl:string|null;initials:string;first:number;second:number;overall:number;
   projected:number;seasonProjection:number;accuracyCorrect:number;accuracyTotal:number;featuredStreak:number;me:boolean;
-  breakdown?:{streaksChallenges:number;firstCasino:number;secondCasino:number;competition:number};
+  breakdown?:{streaksChallenges:number;firstCasino:number;secondCasino:number;firstNormal:number;secondNormal:number;competition:number;forecast?:number};
 };
 export type StandingHistoryRow={
   week_number:number;week_label:string;week_end:string;user_id:string;display_name:string;
@@ -58,14 +58,19 @@ function ScoreCompetition({title,prize,description,players,scoreKey}:{title:stri
 }
 
 function FullCompetition({players}:{players:StandingPlayer[]}){
-  const sorted=[...players].sort((a,b)=>b.overall-a.overall||a.name.localeCompare(b.name));
+  const [project,setProject]=useState(false);
+  const forecastReady=players.length>0&&players.every(player=>player.breakdown?.forecast!==undefined);
+  const useForecast=project&&forecastReady;
+  const total=(player:StandingPlayer)=>player.overall+(useForecast?(player.breakdown!.forecast!-player.breakdown!.competition):0);
+  const sorted=[...players].sort((a,b)=>total(b)-total(a)||a.name.localeCompare(b.name));
   const fmt=(value:number|undefined)=>value===undefined?"—":Number(value.toFixed(2)).toString();
   return <article className="card standings-card full-competition-card"><CompetitionHeader title="Full Competition" prize="60%" description="Six scoring buckets, adding up to the official season total."/>
+    <div className="full-competition-toggle"><label className="projection-toggle"><input type="checkbox" checked={useForecast} disabled={!forecastReady} onChange={event=>setProject(event.target.checked)}/><span/><b>Settle season-long bets as of today</b></label><small>{!forecastReady?"Projection temporarily unavailable":useForecast?"Projected results only · no official points changed":"Official credited points only"}</small></div>
     {players.some(player=>!player.breakdown)&&<p className="notice">Some score breakdowns are temporarily unavailable; official totals are still shown.</p>}
     <div className="full-competition-scroll"><table className="full-competition-table" aria-label="Full competition standings and scoring breakdown">
-      <thead><tr><th scope="col">Rank / Player</th><th scope="col">1st half</th><th scope="col">Streaks &amp;<br/> challenges</th><th scope="col">1st half<br/>casino</th><th scope="col">2nd half</th><th scope="col">2nd half<br/>casino</th><th scope="col">Competition<br/>points</th><th scope="col">Total</th></tr></thead>
-      <tbody>{sorted.map((player,index)=><tr className={player.me?"me":""} key={player.id}><th scope="row"><div className="full-player-cell"><span className="rank">{index+1}</span><PlayerCell player={player}/></div></th><td>{fmt(player.first)}</td><td>{fmt(player.breakdown?.streaksChallenges)}</td><td>{fmt(player.breakdown?.firstCasino)}</td><td>{fmt(player.second)}</td><td>{fmt(player.breakdown?.secondCasino)}</td><td>{fmt(player.breakdown?.competition)}</td><td className="full-total">{fmt(player.overall)}</td></tr>)}</tbody>
-    </table></div><p className="full-competition-note">Half totals include their recorded weekly specials and adjustments. Competition points are settled season markets and other non-half adjustments. <Link href="/competitions">See competition picks and projections →</Link></p>
+      <thead><tr><th scope="col">Rank / Player</th><th scope="col">1st half</th><th scope="col">Streaks &amp;<br/> challenges</th><th scope="col">1st half<br/>casino</th><th scope="col">2nd half</th><th scope="col">2nd half<br/>casino</th><th scope="col">Competition<br/>points</th><th scope="col">{useForecast?"Projected total":"Total"}</th></tr></thead>
+      <tbody>{sorted.map((player,index)=><tr className={player.me?"me":""} key={player.id}><th scope="row"><div className="full-player-cell"><span className="rank">{index+1}</span><PlayerCell player={player}/></div></th><td>{fmt(player.breakdown?.firstNormal??player.first)}</td><td>{fmt(player.breakdown?.streaksChallenges)}</td><td>{fmt(player.breakdown?.firstCasino)}</td><td>{fmt(player.breakdown?.secondNormal??player.second)}</td><td>{fmt(player.breakdown?.secondCasino)}</td><td>{fmt(useForecast?player.breakdown?.forecast:player.breakdown?.competition)}</td><td className="full-total">{fmt(total(player))}</td></tr>)}</tbody>
+    </table></div><p className="full-competition-note">Side bets sit in Competition points here, not the half columns. {useForecast?"Includes the same provisional season-market outcomes shown on Competitions. Unresolved cup bets and future markets remain pending.":"Only credited returns count."} <Link href="/competitions">See competition picks and projections →</Link></p>
   </article>;
 }
 
