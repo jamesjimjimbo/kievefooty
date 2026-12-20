@@ -470,6 +470,19 @@ h2 { font-size: 21px; line-height: 1.1; letter-spacing: -.035em; }
 .projection-toggle.large > div { display: grid; }
 .projection-toggle.large small { color: var(--muted); font-weight: 650; }
 .standings-grid { display: grid; gap: 14px; }
+.full-competition-card { margin-bottom: 16px; }
+.full-competition-scroll { overflow-x: auto; }
+.full-competition-table { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 840px; font-size: 12px; }
+.full-competition-table th,.full-competition-table td { padding: 10px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.full-competition-table thead th { background: #f7f6fc; font-size: 10px; color: var(--muted); }
+.full-competition-table th:first-child { position: sticky; left: 0; z-index: 1; background: white; text-align: left; min-width: 205px; box-shadow: 4px 0 8px #2019570c; }
+.full-competition-table thead th:first-child { background: #f7f6fc; }
+.full-player-cell { display: flex; align-items: center; gap: 8px; }
+.full-player-cell > .rank { min-width: 21px; }
+.full-competition-table .full-total { font-size: 15px; font-weight: 950; color: var(--primary); }
+.full-competition-table tr.me td,.full-competition-table tr.me th { background: #f1eeff; }
+.full-competition-note { color: var(--muted); font-size: 11px; padding: 10px 15px; margin: 0; }
+.full-competition-note a { color: var(--primary); font-weight: 800; }
 .this-week-standings { overflow: hidden; margin-bottom: 14px; padding: 0; box-shadow: none; }
 .this-week-standings > header { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 17px 18px; color: white; background: linear-gradient(120deg,#3723b5,#694cf4); }
 .this-week-standings > header h2 { margin: 1px 0 3px; color: white; }

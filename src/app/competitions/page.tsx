@@ -210,14 +210,14 @@ function CompetitionSummary({markets,entries,players,leagueTable,specialBets}:{
     }
     rows.push({id:market.id,title:market.title,status,values});
   }
-  for(const row of specialBets.rows)rows.push({id:row.id,title:row.title,status:row.detail+" · ledger",values:new Map([...row.cells].map(([id,cell])=>[id,cell.points]))});
+  rows.push({id:"all-specials",title:"Side bets",status:"All credited special returns",values:new Map(players.map(player=>[player.id,specialBets.unavailable?null:specialBets.rows.reduce((sum,row)=>sum+(row.cells.get(player.id)?.points??0),0)]))});
   const fmt=(value:number)=>Number(value.toFixed(2)).toString();
   return <section className="competition-summary"><div className="section-label"><div><p className="eyebrow">The big picture</p><h2>Competition points summary</h2><p className="prediction-wall-intro">Current-table projections, confirmed sackings and actual special-bet returns. Pending outcomes are excluded from the total; this is not the official league score.</p></div></div>
     {specialBets.unavailable&&<p className="notice">Special-bet credits are temporarily unavailable; totals are incomplete.</p>}
     <div className="card prediction-matrix-card"><div className="prediction-matrix-scroll"><table className="prediction-matrix special-bets-matrix competition-summary-matrix" aria-label="Competition points summary by player">
       <thead><tr><th scope="col">Competition</th>{players.map(player=><th scope="col" key={player.id}><Link href={`/players/${player.id}`}><ClubCrest seed={player.id} label={player.display_name} imageUrl={player.crest_url} size="sm"/><span>{player.display_name}</span></Link></th>)}</tr></thead>
-      <tbody>{rows.map(row=><tr key={row.id}><th scope="row"><b>{row.title}</b><small>{row.status}</small></th>{players.map(player=>{const value=row.values.get(player.id);return <td key={player.id} className={value!=null&&value>0?"special-won":value!=null&&value<0?"special-lost":""}>{value==null?<span className="special-no-pick" title="No scored outcome yet">—</span>:<b>{fmt(value)}</b>}</td>})}</tr>)}
-      <tr className="special-total"><th scope="row">Total shown <small>Credited + confirmed + projected</small></th>{players.map(player=><td key={player.id}><b>{fmt(rows.reduce((sum,row)=>sum+(row.values.get(player.id)??0),0))}</b></td>)}</tr></tbody>
+      <tbody><tr className="special-total"><th scope="row">Total shown <small>Credited + confirmed + projected</small></th>{players.map(player=><td key={player.id}><b>{fmt(rows.reduce((sum,row)=>sum+(row.values.get(player.id)??0),0))}</b></td>)}</tr>
+      {rows.map(row=><tr key={row.id}><th scope="row"><b>{row.title}</b><small>{row.status}</small></th>{players.map(player=>{const value=row.values.get(player.id);return <td key={player.id} className={value!=null&&value>0?"special-won":value!=null&&value<0?"special-lost":""}>{value==null?<span className="special-no-pick" title="No scored outcome yet">—</span>:<b>{fmt(value)}</b>}</td>})}</tr>)}</tbody>
     </table></div></div>
   </section>;
 }

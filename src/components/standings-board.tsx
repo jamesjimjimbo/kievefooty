@@ -9,6 +9,7 @@ import {LeagueBadges,PaymentLegend,FirstHalfChampionBanner,firstHalfChampionId} 
 export type StandingPlayer={
   id:string;name:string;crestUrl:string|null;initials:string;first:number;second:number;overall:number;
   projected:number;seasonProjection:number;accuracyCorrect:number;accuracyTotal:number;featuredStreak:number;me:boolean;
+  breakdown?:{streaksChallenges:number;firstCasino:number;secondCasino:number;competition:number};
 };
 export type StandingHistoryRow={
   week_number:number;week_label:string;week_end:string;user_id:string;display_name:string;
@@ -22,17 +23,17 @@ export type ChallengeHistory={
 export function StandingsBoard({players,history,challenges}:{players:StandingPlayer[];history:StandingHistoryRow[];challenges:ChallengeHistory[]}){
   return <AppShell><main className="content content-wide">
     <div className="page-head"><div><p className="eyebrow">2026 / 27</p><h1>Standings</h1><p className="subtle">Every competition, all in one place.</p></div></div>
-    <FirstHalfChampionBanner name={players.find(player=>player.id===firstHalfChampionId)?.name??"Pistol"}/>
     <PaymentLegend/>
+    <FullCompetition players={players}/>
+    <FirstHalfChampionBanner name={players.find(player=>player.id===firstHalfChampionId)?.name??"Pistol"}/>
     <section className="standings-grid">
       <ScoreCompetition title="First Half" prize="15%" description="Normal weekly results in the first half." players={players} scoreKey="first"/>
       <ScoreCompetition title="Second Half" prize="15%" description="Normal weekly results in the second half." players={players} scoreKey="second"/>
-      <FullCompetition players={players}/>
       <AccuracyCompetition players={players}/>
     </section>
     <ChallengeLedger rows={challenges}/>
     <StandingsHistory rows={history}/>
-    <p className="standings-footnote">Weekly 10-point credits never count here. Projected Full Competition scores are informational and do not alter official points.</p>
+    <p className="standings-footnote">Weekly 10-point credits never count here. Competition projections are informational and do not alter official points.</p>
   </main></AppShell>;
 }
 
@@ -58,7 +59,14 @@ function ScoreCompetition({title,prize,description,players,scoreKey}:{title:stri
 
 function FullCompetition({players}:{players:StandingPlayer[]}){
   const sorted=[...players].sort((a,b)=>b.overall-a.overall||a.name.localeCompare(b.name));
-  return <article className="card standings-card"><CompetitionHeader title="Full Competition" prize="60%" description="Official score beside the current-results forecast."/><div className="standing-column-labels"><span>Official</span><span>If held</span></div><div className="table competition-table">{sorted.map((player,index)=><div className={`standing-row full-standing-row ${player.me?"me":""}`} key={player.id}><span className="rank">{index+1}</span><PlayerCell player={player}/><span className="official-score">{player.overall}</span><span className="points projected-score">{player.projected}</span></div>)}</div></article>;
+  const fmt=(value:number|undefined)=>value===undefined?"—":Number(value.toFixed(2)).toString();
+  return <article className="card standings-card full-competition-card"><CompetitionHeader title="Full Competition" prize="60%" description="Six scoring buckets, adding up to the official season total."/>
+    {players.some(player=>!player.breakdown)&&<p className="notice">Some score breakdowns are temporarily unavailable; official totals are still shown.</p>}
+    <div className="full-competition-scroll"><table className="full-competition-table" aria-label="Full competition standings and scoring breakdown">
+      <thead><tr><th scope="col">Rank / Player</th><th scope="col">1st half</th><th scope="col">Streaks &amp;<br/> challenges</th><th scope="col">1st half<br/>casino</th><th scope="col">2nd half</th><th scope="col">2nd half<br/>casino</th><th scope="col">Competition<br/>points</th><th scope="col">Total</th></tr></thead>
+      <tbody>{sorted.map((player,index)=><tr className={player.me?"me":""} key={player.id}><th scope="row"><div className="full-player-cell"><span className="rank">{index+1}</span><PlayerCell player={player}/></div></th><td>{fmt(player.first)}</td><td>{fmt(player.breakdown?.streaksChallenges)}</td><td>{fmt(player.breakdown?.firstCasino)}</td><td>{fmt(player.second)}</td><td>{fmt(player.breakdown?.secondCasino)}</td><td>{fmt(player.breakdown?.competition)}</td><td className="full-total">{fmt(player.overall)}</td></tr>)}</tbody>
+    </table></div><p className="full-competition-note">Half totals include their recorded weekly specials and adjustments. Competition points are settled season markets and other non-half adjustments. <Link href="/competitions">See competition picks and projections →</Link></p>
+  </article>;
 }
 
 function AccuracyCompetition({players}:{players:StandingPlayer[]}){

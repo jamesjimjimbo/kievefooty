@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { StandingsBoard,type ChallengeHistory,type StandingPlayer } from "@/components/standings-board";
 import { createClient } from "@/lib/supabase/server";
+import {createAdminClient} from "@/lib/supabase/admin";
 import {featuredStreakMap,type FeaturedStreakSubmission} from "@/lib/featured-streaks";
 export const metadata:Metadata={title:"Standings"};export const dynamic="force-dynamic";
 type HistoryRow={
@@ -13,15 +14,36 @@ type ChallengeRow={
   week:{number:number;label:string;lock_at:string}|null;
   challenger:{display_name:string;crest_url:string|null}|null;opponent:{display_name:string;crest_url:string|null}|null;
 };
+type BonusLedgerRow={user_id:string;type:string;amount:number|string};
+async function loadScoreBuckets(){
+  try{
+    const admin=createAdminClient();
+    const buckets=new Map<string,{streaksChallenges:number;firstCasino:number;secondCasino:number}>();
+    for(let offset=0;;offset+=500){
+      const {data,error}=await admin.from("points_ledger").select("user_id,type,amount").in("type",["challenge_win","challenge_loss","streak_bonus","holiday_casino_win","holiday_casino_loss","final_casino_win","final_casino_loss"]).order("id").range(offset,offset+499);
+      if(error)return null;
+      for(const entry of (data??[]) as BonusLedgerRow[]){
+        const bucket=buckets.get(entry.user_id)??{streaksChallenges:0,firstCasino:0,secondCasino:0};
+        const amount=Number(entry.amount);
+        if(entry.type.startsWith("holiday_casino"))bucket.firstCasino+=amount;
+        else if(entry.type.startsWith("final_casino"))bucket.secondCasino+=amount;
+        else bucket.streaksChallenges+=amount;
+        buckets.set(entry.user_id,bucket);
+      }
+      if((data??[]).length<500)return buckets;
+    }
+  }catch{return null;}
+}
 export default async function Page(){
   const supabase=await createClient();if(!supabase)redirect("/auth/sign-in");
   const {data:{user}}=await supabase.auth.getUser();if(!user)redirect("/auth/sign-in");
-  const [{data:first},{data:second},{data:overall},{data:projected},{data:accuracyData},{data:historyData},{data:profiles},{data:challengeData}]=await Promise.all([
+  const [{data:first},{data:second},{data:overall},{data:projected},{data:accuracyData},{data:historyData},{data:profiles},{data:challengeData},scoreBuckets]=await Promise.all([
     supabase.rpc("get_standings",{p_half:"first"}),supabase.rpc("get_standings",{p_half:"second"}),supabase.rpc("get_standings",{p_half:null}),supabase.rpc("get_projected_standings"),
     supabase.from("weekly_submissions").select("user_id,week:competition_weeks(number,start_date),picks(kind,is_correct)"),
     supabase.rpc("get_standings_history"),
     supabase.from("profiles").select("id,crest_url"),
     supabase.from("challenges").select("id,challenger_id,opponent_id,challenger_weekly_net,opponent_weekly_net,settled_at,week:competition_weeks(number,label,lock_at),challenger:profiles!challenges_challenger_id_fkey(display_name,crest_url),opponent:profiles!challenges_opponent_id_fkey(display_name,crest_url)").order("created_at",{ascending:false}),
+    loadScoreBuckets(),
   ]);
   const streaks=featuredStreakMap((accuracyData??[]) as unknown as FeaturedStreakSubmission[]);
   const crestMap=new Map((profiles??[]).map(profile=>[profile.id,profile.crest_url as string|null]));
@@ -29,6 +51,13 @@ export default async function Page(){
   for(const row of overall??[])map.set(row.user_id,{id:row.user_id,name:row.display_name,crestUrl:crestMap.get(row.user_id)??null,initials:row.display_name.split(/\s+/).map((x:string)=>x[0]).join("").slice(0,2).toUpperCase(),first:0,second:0,overall:Number(row.score),projected:Number(row.score),seasonProjection:0,accuracyCorrect:0,accuracyTotal:0,featuredStreak:streaks.get(row.user_id)??0,me:row.user_id===user.id});
   for(const row of first??[]){const p=map.get(row.user_id);if(p)p.first=Number(row.score)}
   for(const row of second??[]){const p=map.get(row.user_id);if(p)p.second=Number(row.score)}
+  if(scoreBuckets)for(const player of map.values()){
+    const bucket=scoreBuckets.get(player.id)??{streaksChallenges:0,firstCasino:0,secondCasino:0};
+    // Reconcile against the official full total. What remains is season markets
+    // and non-half adjustments; weekly specials already counted in a half stay there.
+    const round=(value:number)=>Math.round(value*100)/100;
+    player.breakdown={...bucket,competition:round(player.overall-player.first-player.second-bucket.streaksChallenges-bucket.firstCasino-bucket.secondCasino)};
+  }
   for(const row of projected??[]){const p=map.get(row.user_id);if(p){p.projected=Number(row.score);p.seasonProjection=Number(row.season_projection)}}
   for(const submission of (accuracyData??[]) as unknown as FeaturedStreakSubmission[]){
     const player=map.get(submission.user_id);if(!player)continue;
