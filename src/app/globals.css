@@ -726,6 +726,9 @@ h2 { font-size: 21px; line-height: 1.1; letter-spacing: -.035em; }
 .prediction-marker-stack i.golden-boot-pick { font-size: 13px; padding: 0; border-radius: 50%; }
 .prediction-marker-stack i.prediction-lost,.prediction-marker-stack i.prediction-provisional-lost { position: relative; background: #ececf2; color: #666477; box-shadow: none; }
 .prediction-marker-stack i.prediction-lost::after,.prediction-marker-stack i.prediction-provisional-lost::after { content: "×"; position: absolute; inset: 0; display: grid; place-items: center; color: #b42335; font: 950 28px/1 sans-serif; }
+.prediction-marker-stack i.cup-winner.prediction-lost { background: #ec7c24; color: white; }
+.prediction-marker-stack i.fa-cup-winner.prediction-lost { background: #bc365f; color: white; }
+.prediction-marker-stack i:is(.cup-winner,.fa-cup-winner).prediction-lost::after { content: ""; inset: 3px; background: linear-gradient(45deg,transparent calc(50% - 1px),#18151f calc(50% - 1px),#18151f calc(50% + 1px),transparent calc(50% + 1px)),linear-gradient(-45deg,transparent calc(50% - 1px),#18151f calc(50% - 1px),#18151f calc(50% + 1px),transparent calc(50% + 1px)); }
 .prediction-marker-stack i.prediction-provisional-lost::after { color: #a36500; }
 .prediction-marker-stack i.prediction-provisional-won { outline: 2px dashed #b47b00; outline-offset: 1px; }
 .prediction-legend i.prediction-lost { background: #ececf2; color: #b42335; font-size: 20px; }
