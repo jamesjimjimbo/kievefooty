@@ -7,6 +7,7 @@ import {ClubCrest} from "@/components/club-crest";
 import {SeasonMarketCard,type SeasonMarket} from "@/components/season-market-card";
 import { HOME_SPECIAL_SLUGS } from "@/lib/home-specials";
 import {createClient} from "@/lib/supabase/server";
+import {SpecialBetsGrid} from "@/components/special-bets-grid";
 
 export const metadata:Metadata={title:"Season competitions"};
 export const dynamic="force-dynamic";
@@ -67,6 +68,7 @@ export default async function CompetitionsPage(){
   return <AppShell><main className="content content-wide competitions-page">
     <div className="page-head"><div><p className="eyebrow">The long game</p><h1>Season competitions</h1><p className="subtle">{open.length?"Make the big calls now.":"The league has made its calls. Track every prediction below."}</p></div>{open.length>0&&<span className="pill live"><Sparkles size={13}/>{open.length} open</span>}</div>
     {revealed.length>0&&<PredictionWall markets={revealed} profiles={(profileData??[]) as ProfileRow[]} leagueTable={(tableData??[]) as LeagueTableRow[]}/>}
+    <SpecialBetsGrid supabase={supabase} players={(profileData??[]) as ProfileRow[]}/>
     {entryMarkets.length>0&&<>
       <div className="section-label competition-picks-heading"><div><p className="eyebrow">{open.length?"Your entry card":"Coming later"}</p><h2>{open.length?"Make your picks":"Future competitions"}</h2><p className="subtle">{open.length?"Open competitions can be saved or updated until their deadline.":"These markets will open closer to the action."}</p></div><ArrowDown size={19}/></div>
       <div className="market-grid">{entryMarkets.map(market=><SeasonMarketCard key={market.id} market={market}/>)}</div>

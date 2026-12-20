@@ -700,6 +700,16 @@ h2 { font-size: 21px; line-height: 1.1; letter-spacing: -.035em; }
 .prediction-matrix tbody tr:nth-child(even) td,.prediction-matrix tbody tr:nth-child(even) th { background: #fbfaff; }
 .prediction-matrix tbody tr:hover td,.prediction-matrix tbody tr:hover th { background: #f3f0ff; }
 .prediction-marker-stack { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px; }
+.special-bets-grid { margin-top: 27px; }
+.special-bets-matrix tbody th small,.special-bets-matrix td small { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; font-weight: 650; }
+.special-bets-matrix td { min-width: 96px; font-size: 10px; }
+.special-bets-matrix td div { display: grid; gap: 3px; }
+.special-bets-matrix td b { font-size: 13px; }
+.special-bets-matrix td.special-won { background: #eafff8 !important; color: #087e70; }
+.special-bets-matrix td.special-lost b { color: #b42335; }
+.special-bets-matrix td.special-pending b { color: #a36500; font-size: 10px; }
+.special-no-pick { color: var(--muted); }
+.special-bets-matrix tr.special-total th,.special-bets-matrix tr.special-total td { background: #f0edff; color: var(--primary); font-weight: 950; }
 .current-table-projection,.domestic-cup-grid,.golden-boot-grid { margin-top: 27px; }
 .current-table-projection .section-label { align-items: end; }
 .current-table-matrix thead a b { color: var(--primary); font-size: 9px; }
