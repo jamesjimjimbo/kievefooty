@@ -6,6 +6,7 @@ const paidMembers = new Set([
   "0212e15d-1a8a-445f-aaf2-05f93e87f3d8", // Geoff
   "d0225edf-5783-4023-abe7-173d8b3332bd", // Jesse (Bardo)
   "c6dc6f75-f821-4576-ba54-ed985e4eee6e", // Kellogg
+  "4899f74e-9e19-42a6-aff7-c5faafcc87d8", // Mac
   "00a04e21-b3e0-404a-891c-3642076dcf76", // Maselli FC
   "30cb7ded-70ba-43e8-9aea-6730754febe8", // Pistol
 ]);
