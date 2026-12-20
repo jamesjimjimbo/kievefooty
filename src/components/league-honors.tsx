@@ -1,0 +1,36 @@
+import Link from "next/link";
+
+// Season 2026/27 dues, confirmed by the league commissioner.
+const paidMembers = new Set([
+  "523c0040-6605-4a48-ac4c-85e6a4cf82b0", // Ames
+  "d0225edf-5783-4023-abe7-173d8b3332bd", // Jesse (Bardo)
+  "c6dc6f75-f821-4576-ba54-ed985e4eee6e", // Kellogg
+  "00a04e21-b3e0-404a-891c-3642076dcf76", // Maselli FC
+  "30cb7ded-70ba-43e8-9aea-6730754febe8", // Pistol
+]);
+
+// Clinched in week 16: Manchester City defeated Hull, eliminating Harper.
+export const firstHalfChampionId = "30cb7ded-70ba-43e8-9aea-6730754febe8";
+
+export function LeagueBadges({id}:{id:string}) {
+  const paid = paidMembers.has(id);
+  return <span className="league-badges">
+    <span role="img" title={paid?"League dues paid":"League dues outstanding"} aria-label={paid?"League dues paid":"League dues outstanding"}>{paid?"💸":"🚨"}</span>
+    {id===firstHalfChampionId&&<span role="img" title="2026/27 First Half Champion" aria-label="2026/27 First Half Champion">🏆</span>}
+  </span>;
+}
+
+export function PaymentLegend(){
+  return <p className="payment-legend">💸 Paid <span aria-hidden="true">·</span> 🚨 Unpaid <span aria-hidden="true">·</span> 🏆 First Half Champion</p>;
+}
+
+export function FirstHalfChampionBanner({name}:{name:string}){
+  return <Link className="first-half-champion card" href={`/players/${firstHalfChampionId}`}>
+    <span className="champion-trophy" aria-hidden="true">🏆</span>
+    <div><p className="eyebrow">2026 / 27 · Title clinched</p><h2>{name} — First Half Champion</h2><p>Winner of the first-half competition · 15% of the pot</p></div>
+  </Link>;
+}
+
+export function FirstHalfChampionMedal(){
+  return <span className="champion-medal">🏆 2026/27 First Half Champion</span>;
+}

@@ -4,6 +4,7 @@ import {notFound,redirect} from "next/navigation";
 import {ArrowLeft,CheckCircle2,ChevronDown,Clock3,MessageCircle,Swords,Target,Trash2,Trophy,XCircle} from "lucide-react";
 import {AppShell} from "@/components/app-shell";
 import {ClubCrest} from "@/components/club-crest";
+import {FirstHalfChampionMedal,firstHalfChampionId} from "@/components/league-honors";
 import {createClient} from "@/lib/supabase/server";
 import {addPlayerWallPost,deletePlayerWallPost} from "./actions";
 
@@ -76,7 +77,7 @@ export default async function PlayerPage({params,searchParams}:{params:Promise<{
   const posts=(wallData??[]) as unknown as WallPost[];const canModerate=Boolean(viewer?.is_admin)||user.id===id;
   return <AppShell><main className="content player-page">
     <Link className="player-back" href="/clubhouse"><ArrowLeft size={16}/>Back to the Clubhouse</Link>
-    <section className="card player-page-hero"><div className="player-page-crest"><ClubCrest seed={profile.id} label={profile.display_name} imageUrl={profile.crest_url} size="xl"/></div><div className="player-page-intro"><p className="eyebrow">League member · #{rank}</p><h1>{profile.display_name}</h1><p className="player-page-team">{profile.favorite_team||"Undeclared allegiance"}</p>{profile.motto&&<blockquote>“{profile.motto}”</blockquote>}<p className="player-page-bio">{profile.bio||"Scouting report pending."}</p>{user.id===id&&<Link className="secondary player-edit-link" href="/profile">Edit my player card</Link>}</div></section>
+    <section className="card player-page-hero"><div className="player-page-crest"><ClubCrest seed={profile.id} label={profile.display_name} imageUrl={profile.crest_url} size="xl"/></div><div className="player-page-intro"><p className="eyebrow">League member · #{rank}</p><h1>{profile.display_name}</h1>{id===firstHalfChampionId&&<FirstHalfChampionMedal/>}<p className="player-page-team">{profile.favorite_team||"Undeclared allegiance"}</p>{profile.motto&&<blockquote>“{profile.motto}”</blockquote>}<p className="player-page-bio">{profile.bio||"Scouting report pending."}</p>{user.id===id&&<Link className="secondary player-edit-link" href="/profile">Edit my player card</Link>}</div></section>
     <section className="player-page-stats" aria-label={`${profile.display_name} league statistics`}><div className="card"><span>Overall rank</span><b>#{rank}</b></div><div className="card"><span>Full score</span><b>{points(fullScore)}</b></div><div className="card"><span>First / Second</span><b>{points(score((first??[]) as Standing[],id))} / {points(score((second??[]) as Standing[],id))}</b></div><div className="card"><span>Pick accuracy</span><b>{accuracy}</b><small>{correct} of {resolvedPicks.length}</small></div><div className="card h2h-stat"><span>Head to head</span><b>{challengeWins}–{challengeLosses}{challengeDraws?`–${challengeDraws}`:""}</b><small>{points(challengePoints)} challenge pts</small></div></section>
     <section className="player-picks-section">
       <div className="section-label player-picks-heading"><div><p className="eyebrow">Picks &amp; points</p><h2>How {profile.display_name} got here</h2><p className="subtle">Every revealed pick, its locked price, and the points it returned.</p></div><Trophy size={22}/></div>

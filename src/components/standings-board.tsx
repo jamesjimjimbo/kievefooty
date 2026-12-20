@@ -4,6 +4,7 @@ import Link from "next/link";
 import {Swords} from "lucide-react";
 import {AppShell} from "./app-shell";
 import {ClubCrest} from "./club-crest";
+import {LeagueBadges,PaymentLegend,FirstHalfChampionBanner,firstHalfChampionId} from "./league-honors";
 
 export type StandingPlayer={
   id:string;name:string;crestUrl:string|null;initials:string;first:number;second:number;overall:number;
@@ -21,6 +22,8 @@ export type ChallengeHistory={
 export function StandingsBoard({players,history,challenges}:{players:StandingPlayer[];history:StandingHistoryRow[];challenges:ChallengeHistory[]}){
   return <AppShell><main className="content content-wide">
     <div className="page-head"><div><p className="eyebrow">2026 / 27</p><h1>Standings</h1><p className="subtle">Every competition, all in one place.</p></div></div>
+    <FirstHalfChampionBanner name={players.find(player=>player.id===firstHalfChampionId)?.name??"Pistol"}/>
+    <PaymentLegend/>
     <section className="standings-grid">
       <ScoreCompetition title="First Half" prize="15%" description="Normal weekly results in the first half." players={players} scoreKey="first"/>
       <ScoreCompetition title="Second Half" prize="15%" description="Normal weekly results in the second half." players={players} scoreKey="second"/>
@@ -45,7 +48,7 @@ function CompetitionHeader({title,prize,description}:{title:string;prize:string;
 
 function PlayerCell({player}:{player:StandingPlayer}){
   const bonusActive=player.featuredStreak>=3;
-  return <Link className="player player-link" href={`/players/${player.id}`}><ClubCrest seed={player.id} label={player.name} imageUrl={player.crestUrl} size="sm"/><span>{player.name}{player.featuredStreak>=2&&<i className="streak-alert" title={bonusActive?`${player.featuredStreak} straight — another win earns +10`:"Two straight — the next featured-game win earns +10"} aria-label={bonusActive?`${player.featuredStreak} straight featured-game wins; another win earns 10 bonus points`:"Two straight featured-game wins; the next win earns 10 bonus points"}>🔥</i>}{player.me&&<small className="you-label">You</small>}</span></Link>;
+  return <Link className="player player-link" href={`/players/${player.id}`}><ClubCrest seed={player.id} label={player.name} imageUrl={player.crestUrl} size="sm"/><LeagueBadges id={player.id}/><span>{player.name}{player.featuredStreak>=2&&<i className="streak-alert" title={bonusActive?`${player.featuredStreak} straight — another win earns +10`:"Two straight — the next featured-game win earns +10"} aria-label={bonusActive?`${player.featuredStreak} straight featured-game wins; another win earns 10 bonus points`:"Two straight featured-game wins; the next win earns 10 bonus points"}>🔥</i>}{player.me&&<small className="you-label">You</small>}</span></Link>;
 }
 
 function ScoreCompetition({title,prize,description,players,scoreKey}:{title:string;prize:string;description:string;players:StandingPlayer[];scoreKey:"first"|"second"}){

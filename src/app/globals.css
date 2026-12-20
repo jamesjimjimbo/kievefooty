@@ -862,6 +862,15 @@ h2 { font-size: 21px; line-height: 1.1; letter-spacing: -.035em; }
 .player-link,.player-name-link { transition: color .16s ease; }
 .player-link:hover,.player-name-link:hover { color: var(--primary); }
 .streak-alert { display: inline-flex; margin-left: 5px; font-size: 13px; font-style: normal; line-height: 1; vertical-align: -1px; filter: drop-shadow(0 1px 2px rgba(255,112,32,.25)); }
+.player > .league-badges { display: inline-flex; flex: 0 0 auto; gap: 2px; overflow: visible; font-size: 13px; line-height: 1.2; }
+.player:has(> .league-badges) { gap: 5px; }
+.payment-legend { color: var(--muted); font-size: 11px; font-weight: 750; margin: 8px 0 12px; }
+.first-half-champion { display: flex; align-items: center; gap: 16px; padding: 20px; margin-bottom: 12px; color: #624006; background: linear-gradient(120deg,#fff9e7,#ffefb9); border: 1px solid #e8bb58; text-decoration: none; }
+.first-half-champion h2 { margin: 4px 0; color: #4e3300; }
+.first-half-champion p { margin: 0; }
+.first-half-champion .eyebrow { color: #805600; }
+.champion-trophy { font-size: 36px; flex: 0 0 auto; }
+.champion-medal { display: inline-block; padding: 5px 10px; margin-bottom: 8px; border-radius: 999px; background: #fff0b8; color: #805600; font-size: 12px; font-weight: 850; }
 .player-name-link { font-weight: 850; }
 
 /* Player pages */
