@@ -489,7 +489,14 @@ h2 { font-size: 21px; line-height: 1.1; letter-spacing: -.035em; }
 .full-competition-note a { color: var(--primary); font-weight: 800; }
 
 /* Holiday Casino — the approved evergreen, gold and cranberry sportsbook. */
-.casino-page { --casino-gold:#f7d56a; --casino-green:#6df8ac; --casino-ink:#fff8e7; --casino-muted:#bfcac8; --casino-panel:#1b282b; color:var(--casino-ink); background:#101a20; border-radius:20px; }
+.casino-shell { --casino-gold:#f7d56a; --casino-green:#6df8ac; --casino-ink:#fff8e7; --casino-muted:#bfcac8; --casino-panel:#192f28; color:var(--casino-ink); background:radial-gradient(ellipse at 15% 0%,#28513b 0,transparent 50%),linear-gradient(135deg,#0d231c,#102d24 56%,#0b211c); }
+.casino-shell .topbar,.casino-shell .bottom-nav { background:#102b22; border-color:#49634a; color:var(--casino-ink); }
+.casino-shell .wordmark { color:var(--casino-ink); }
+.casino-shell .nav-item,.casino-shell .rules-link { color:var(--casino-muted); }
+.casino-shell .nav-item.active,.casino-shell .admin-link { color:var(--casino-gold); }
+.casino-shell .nav-item.active::after,.casino-shell .nav-dot { background:var(--casino-gold); }
+.casino-shell .avatar { background:#254538; border-color:#78936a; color:var(--casino-gold); }
+.casino-page { color:var(--casino-ink); background:transparent; border-radius:0; }
 .casino-page h1,.casino-page h2,.casino-page h3,.casino-page a { color:inherit; }
 .casino-hero { position:relative; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); align-items:center; gap:22px; padding:24px; border:1px solid #be9d55; border-bottom:3px solid var(--casino-gold); border-radius:16px; background:radial-gradient(ellipse at 15% 70%,#1a8a4d80,transparent 52%),radial-gradient(ellipse at 90% 15%,#8a243c,transparent 65%),#10221d; box-shadow:0 0 32px #eabe5c28,inset 0 0 24px #0007; }
 .casino-hero::before { content:""; position:absolute; inset:6px; border:2px dotted #e3b95b85; border-radius:10px; pointer-events:none; }
@@ -529,6 +536,7 @@ h2 { font-size: 21px; line-height: 1.1; letter-spacing: -.035em; }
 .casino-match-list article { display:grid; grid-template-columns:minmax(0,1fr) minmax(150px,1fr); align-items:center; gap:10px; padding:9px; border-bottom:1px solid #3b4949; }
 .casino-match-list article:last-child { border:0; }
 .casino-match-list h3 { margin:3px 0; }
+.casino-bettors { display:inline-block; font-size:10px; font-weight:800; color:var(--casino-green); border-radius:6px; background:#254437; padding:3px 6px; margin-top:3px; }
 .casino-sidebar { display:grid; align-content:start; gap:12px; }
 .casino-panel { padding:14px; }
 .casino-panel h3 { margin:12px 0 4px; font-size:12px; }
