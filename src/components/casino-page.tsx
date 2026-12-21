@@ -13,7 +13,7 @@ export async function CasinoPage({supabase,week,userId}:{supabase:SupabaseClient
     supabase.rpc("get_casino_balance"),
     supabase.rpc("get_weekly_scores",{p_week_id:week.id}),
     supabase.from("profiles").select("id,display_name,crest_url"),
-    supabase.rpc("casino_dues_paid"),
+    supabase.rpc("get_casino_dues_status"),
     supabase.rpc("get_casino_fixture_counts",{p_week_id:week.id}),
   ]);
   const boost=Number(week.casino_odds_boost??.05);
@@ -28,6 +28,7 @@ export async function CasinoPage({supabase,week,userId}:{supabase:SupabaseClient
   const value=balanceResult.data as CasinoBalance|null;
   const balance=balanceResult.error||fixturesResult.error||submissionResult.error||!value?null:{earned:Number(value.earned),reserved:Number(value.reserved),available:Number(value.available)};
   const profileMap=new Map((profileResult.data??[]).map(p=>[p.id,p]));
-  const leaderboard=((scoresResult.data??[]) as {user_id:string;display_name:string;weekly_score:number|string}[]).map(row=>({id:row.user_id,name:row.display_name,crestUrl:profileMap.get(row.user_id)?.crest_url??null,score:Number(row.weekly_score)})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
-  return <CasinoPicks weekId={week.id} title={week.label} startDate={week.start_date} endDate={week.end_date} open={week.status==="open"} duesPaid={duesResult.error?null:duesResult.data===true} boost={boost} fixtures={fixtures} bets={bets} balance={balance} leaderboard={leaderboard} me={userId}/>;
+  const dues=new Map(((duesResult.data??[]) as {user_id:string;paid:boolean}[]).map(row=>[row.user_id,row.paid]));
+  const leaderboard=((scoresResult.data??[]) as {user_id:string;display_name:string;weekly_score:number|string}[]).map(row=>({id:row.user_id,name:row.display_name,crestUrl:profileMap.get(row.user_id)?.crest_url??null,score:Number(row.weekly_score),paid:dues.get(row.user_id)??null})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
+  return <CasinoPicks weekId={week.id} title={week.label} startDate={week.start_date} endDate={week.end_date} open={week.status==="open"} duesPaid={dues.get(userId)??null} boost={boost} fixtures={fixtures} bets={bets} balance={balance} leaderboard={leaderboard} me={userId}/>;
 }

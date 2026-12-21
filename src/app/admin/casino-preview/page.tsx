@@ -49,5 +49,5 @@ export default async function CasinoPreview() {
   if (!profile?.is_admin) redirect("/picks");
   return <CasinoPicks preview weekId="preview" title="Holiday Casino" startDate="2026-12-21" endDate="2027-01-02" open boost={0.05}
     fixtures={fixtures} bets={[]} balance={{ earned: 250, reserved: 0, available: 250 }}
-    leaderboard={["Sample player A", "Sample player B", "Sample player C"].map((name, i) => ({id: `sample-${i}`, name, crestUrl: null, score: 0}))} me="sample-0" />;
+    leaderboard={["Sample player A", "Sample player B", "Sample player C"].map((name, i) => ({id: `sample-${i}`, name, crestUrl: null, score: 0, paid: i!==2}))} me="sample-0" />;
 }
