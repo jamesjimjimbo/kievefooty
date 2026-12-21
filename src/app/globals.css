@@ -507,9 +507,12 @@ h2 { font-size: 21px; line-height: 1.1; letter-spacing: -.035em; }
 .casino-bank strong { font-size:19px; color:#fff4c3; }
 .casino-bank p { grid-column:1/-1; font-size:11px; color:var(--casino-muted); margin:0; }
 .casino-layout { display:grid; grid-template-columns:minmax(0,1.85fr) minmax(240px,1fr); gap:15px; }
-.casino-days { display:flex; gap:6px; overflow-x:auto; padding:3px 0 8px; }
+.casino-days { display:grid; grid-template-columns:repeat(auto-fit,minmax(74px,1fr)); gap:6px; padding:3px 0 8px; }
 .casino-days button,.casino-chips button { color:var(--casino-ink); background:#263739; border:1px solid #657c6e; border-radius:9px; padding:9px 10px; font-size:11px; font-weight:850; white-space:nowrap; }
 .casino-days button.active { background:var(--casino-green); border-color:var(--casino-green); color:#10251e; box-shadow:0 0 14px #2afd8e44; }
+.casino-days button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-width:0; padding:8px 4px; }
+.casino-days button small { font-size:10px; font-weight:700; opacity:.8; }
+.casino-days button.no-games:not(.active) { background:#192528; border-color:#3b4a4b; color:var(--casino-muted); }
 .casino-section-title { display:flex; align-items:flex-end; justify-content:space-between; gap:10px; margin:16px 0 10px; }
 .casino-section-title h2,.casino-panel h2 { margin:0; font-size:21px; letter-spacing:-.04em; }
 .casino-section-title small,.casino-featured article>small,.casino-match-list article>div>small { color:var(--casino-muted); font-size:10px; }

@@ -3,7 +3,7 @@ import type {SupabaseClient} from "@supabase/supabase-js";
 import {CasinoPicks,type CasinoFixture,type CasinoBet,type CasinoBalance} from "./casino-picks";
 import type {Outcome} from "@/lib/demo-data";
 
-type CasinoWeek={id:string;label:string;status:string;casino_odds_boost?:number|string};
+type CasinoWeek={id:string;label:string;status:string;start_date:string;end_date:string;casino_odds_boost?:number|string};
 type FixtureRow={id:string;kickoff_at:string;status:string;is_gotw:boolean;home_score:number|null;away_score:number|null;home:{name:string}|null;away:{name:string}|null;fixture_odds:{captured_at:string;home:number|string;draw:number|string;away:number|string}[]};
 type PickRow={fixture_id:string;selected_outcome:Outcome;stake:number|string;odds:number|string;is_correct:boolean|null;kind:string};
 export async function CasinoPage({supabase,week,userId}:{supabase:SupabaseClient;week:CasinoWeek;userId:string}){
@@ -27,5 +27,5 @@ export async function CasinoPage({supabase,week,userId}:{supabase:SupabaseClient
   const balance=balanceResult.error||fixturesResult.error||submissionResult.error||!value?null:{earned:Number(value.earned),reserved:Number(value.reserved),available:Number(value.available)};
   const profileMap=new Map((profileResult.data??[]).map(p=>[p.id,p]));
   const leaderboard=((scoresResult.data??[]) as {user_id:string;display_name:string;weekly_score:number|string}[]).map(row=>({id:row.user_id,name:row.display_name,crestUrl:profileMap.get(row.user_id)?.crest_url??null,score:Number(row.weekly_score)})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
-  return <CasinoPicks weekId={week.id} title={week.label} open={week.status==="open"} duesPaid={duesResult.error?null:duesResult.data===true} boost={boost} fixtures={fixtures} bets={bets} balance={balance} leaderboard={leaderboard} me={userId}/>;
+  return <CasinoPicks weekId={week.id} title={week.label} startDate={week.start_date} endDate={week.end_date} open={week.status==="open"} duesPaid={duesResult.error?null:duesResult.data===true} boost={boost} fixtures={fixtures} bets={bets} balance={balance} leaderboard={leaderboard} me={userId}/>;
 }
