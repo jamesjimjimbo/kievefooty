@@ -86,7 +86,7 @@ export default async function RulesPage(){
 
     <section className="rules-casino-band">
       <div className="casino-band-title"><Sparkles size={18}/><div><p className="eyebrow">Two special windows</p><h2>Casino changes the weekly rhythm</h2></div></div>
-      <div className="casino-window"><small>Dec 21-Jan 2</small><b>Holiday Casino</b><p>Bet across the festive fixture slate. No artificial limit on the number of bets.</p></div>
+      <div className="casino-window"><small>Dec 21-Jan 2</small><b>Holiday Casino</b><p>Bet across the festive fixture slate. No artificial limit on the number of bets. League dues must be paid before placing Casino bets.</p></div>
       <div className="casino-window"><small>May 1-May 30</small><b>Final Stretch Casino</b><p>Variable stakes run through the final Premier League game.</p></div>
       <div className="casino-boost"><b>+5%</b><span>odds boost on every Casino bet</span><small>Earned points only: normal returns, challenges, streaks and confirmed competition payouts. No projected or future credits. Stakes lock at individual kickoffs; winning bets add net profit and losing bets deduct their stake.</small></div>
     </section>
