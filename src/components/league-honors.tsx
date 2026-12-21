@@ -10,6 +10,7 @@ const paidMembers = new Set([
   "c6dc6f75-f821-4576-ba54-ed985e4eee6e", // Kellogg
   "4899f74e-9e19-42a6-aff7-c5faafcc87d8", // Mac
   "00a04e21-b3e0-404a-891c-3642076dcf76", // Maselli FC
+  "e65800a8-ae8a-4dae-a879-88a1686284ba", // Misbin
   "e8030032-295c-4bd3-9cba-cb3478d88574", // PetiePatter
   "30cb7ded-70ba-43e8-9aea-6730754febe8", // Pistol
 ]);
