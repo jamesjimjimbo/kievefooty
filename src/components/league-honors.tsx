@@ -4,6 +4,7 @@ import Link from "next/link";
 const paidMembers = new Set([
   "523c0040-6605-4a48-ac4c-85e6a4cf82b0", // Ames
   "a39150ae-cde6-4fae-8a27-ba4c13d33842", // Chicken Banana (Matty)
+  "6d562c95-a96d-4bfd-8c65-0e4ea29d77c9", // FC Nate
   "0212e15d-1a8a-445f-aaf2-05f93e87f3d8", // Geoff
   "d0225edf-5783-4023-abe7-173d8b3332bd", // Jesse (Bardo)
   "c6dc6f75-f821-4576-ba54-ed985e4eee6e", // Kellogg
