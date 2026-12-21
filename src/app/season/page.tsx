@@ -68,7 +68,7 @@ addDateRange("2027-01-08","2027-01-10",{kind:"facup",label:"FA Cup week",detail:
 addDateRange("2027-02-12","2027-02-14",{kind:"facup",label:"FA Cup week",detail:"10-point credit · Fourth round"});
 addDateRange("2027-03-05","2027-03-07",{kind:"facup",label:"FA Cup week",detail:"10-point credit · Fifth round"});
 addDateRange("2027-04-02","2027-04-04",{kind:"facup",label:"FA Cup week",detail:"10-point credit · Quarter-finals"});
-addDateRange("2026-12-21","2027-01-02",{kind:"casino",label:"Festive Fixture Casino",detail:"2 Friday credits · December 21-January 2"});
+addDateRange("2026-12-21","2027-01-02",{kind:"casino",label:"Festive Fixture Casino",detail:"Earned bankroll only · December 21-January 2"});
 addDateRange("2027-05-01","2027-05-30",{kind:"casino",label:"Final Stretch Casino",detail:"May 1 through the final match round"});
 calendarEvents.set("2027-05-30",{kind:"finale",label:"Premier League Final Day",detail:"Final Stretch Casino finale"});
 calendarEvents.set("2027-06-05",{kind:"finale",label:"Champions League Final",detail:"Madrid"});
@@ -76,7 +76,7 @@ calendarEvents.set("2027-06-05",{kind:"finale",label:"Champions League Final",de
 const regularWeekCount=Array.from(creditWeeks.keys()).filter(day=>calendarEvents.get(day)?.kind==="regular").length;
 const casinoWeekCount=Array.from(creditWeeks.keys()).filter(day=>calendarEvents.get(day)?.kind==="casino").length;
 const faCupWeekCount=4;
-const seasonCredits=(regularWeekCount+casinoWeekCount+faCupWeekCount)*10;
+const seasonCredits=(regularWeekCount+faCupWeekCount)*10;
 
 const calendarMonths=Array.from({length:11},(_,index)=>{
   const monthIndex=7+index;

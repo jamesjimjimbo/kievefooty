@@ -2,6 +2,19 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { weeklyPickSchema } from "@/lib/validation/picks";
+import {z} from "zod";
+
+export async function saveCasinoPick(input:unknown){
+  const parsed=z.object({weekId:z.string().uuid(),fixtureId:z.string().uuid(),outcome:z.enum(["home","draw","away"]),stake:z.number().finite().min(0).max(99999999)}).safeParse(input);
+  if(!parsed.success)return {error:"Invalid Casino stake"};
+  const supabase=await createClient();if(!supabase)return {error:"Supabase is not configured"};
+  const {data:{user}}=await supabase.auth.getUser();if(!user)return {error:"Please sign in again"};
+  const v=parsed.data;
+  const {data,error}=await supabase.rpc("save_casino_pick",{p_week_id:v.weekId,p_fixture_id:v.fixtureId,p_outcome:v.outcome,p_stake:v.stake});
+  if(error)return {error:error.message};
+  revalidatePath("/picks");revalidatePath("/standings");
+  return {success:true,data:data as {stake:number;odds?:number;balance:{earned:number;reserved:number;available:number}}};
+}
 
 export async function saveWeeklyPicks(input:unknown){
   const parsed=weeklyPickSchema.safeParse(input);

@@ -11,7 +11,7 @@ import {addPlayerWallPost,deletePlayerWallPost} from "./actions";
 export const metadata:Metadata={title:"Player"};export const dynamic="force-dynamic";
 type Standing={user_id:string;score:number|string};
 type Pick={
-  id:string;kind:"gotw"|"own"|"special";selected_outcome:"home"|"draw"|"away";stake:number|string;odds:number|string;is_correct:boolean|null;
+  id:string;kind:"gotw"|"own"|"special"|"casino";selected_outcome:"home"|"draw"|"away";stake:number|string;odds:number|string;is_correct:boolean|null;
   fixture:{status:string;home_score:number|null;away_score:number|null;home:{name:string}|null;away:{name:string}|null}|null;
 };
 type Submission={
@@ -33,7 +33,7 @@ type LedgerEntry={
 
 const points=(value:number)=>Number.isInteger(value)?String(value):value.toFixed(2).replace(/0+$/,"").replace(/\.$/,"");
 const selectionLabel=(pick:Pick)=>pick.selected_outcome==="draw"?"Draw":pick.selected_outcome==="home"?(pick.fixture?.home?.name??"Home"):(pick.fixture?.away?.name??"Away");
-const pickReturn=(pick:Pick)=>pick.is_correct===true?Number(pick.stake)*Number(pick.odds):pick.is_correct===false?0:null;
+const pickReturn=(pick:Pick)=>pick.is_correct===true?(pick.kind==="casino"?Math.round(Number(pick.stake)*(Number(pick.odds)-1)*100)/100:Number(pick.stake)*Number(pick.odds)):pick.is_correct===false?(pick.kind==="casino"?-Number(pick.stake):0):null;
 
 export default async function PlayerPage({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{wall?:string;week?:string}>}){
   const {id}=await params;const query=await searchParams;if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))notFound();
@@ -88,7 +88,7 @@ export default async function PlayerPage({params,searchParams}:{params:Promise<{
         const weekReturn=(submission.picks??[]).reduce((sum,pick)=>sum+(pickReturn(pick)??0),0);const pending=(submission.picks??[]).some(pick=>pick.is_correct===null);
         const weekNumber=submission.week?.number;const linkedWeek=query.week===String(weekNumber);
         return <details className="card player-week-card" id={weekNumber?`week-${weekNumber}`:undefined} open={linkedWeek||undefined} key={submission.id}><summary><div className="week-title"><span className="week-kicker">Week {weekNumber??"—"}</span><h3>{submission.week?.label??"Competition week"}</h3></div><div className="week-pick-preview">{(submission.picks??[]).map(pick=><span className={pick.is_correct===true?"won":pick.is_correct===false?"lost":"pending"} key={pick.id}>{pick.is_correct===true?<CheckCircle2 size={13}/>:pick.is_correct===false?<XCircle size={13}/>:<Clock3 size={13}/>}<b>{selectionLabel(pick)}</b></span>)}</div><div className={`week-return ${pending?"live":"final"}`}><small>{pending?"Return so far":"Final return"}</small><b>{points(weekReturn)} pts</b></div><ChevronDown className="week-expand" size={18}/></summary>
-          <div className="player-pick-list">{(submission.picks??[]).map(pick=>{const returned=pickReturn(pick);const kindLabel=pick.kind==="gotw"?"Game of the Week":pick.kind==="special"?"Bonus bet":"Own choice";return <div className="player-pick-row" key={pick.id}><div className={`pick-result-icon ${pick.is_correct===true?"won":pick.is_correct===false?"lost":"pending"}`}>{pick.is_correct===true?<CheckCircle2 size={18}/>:pick.is_correct===false?<XCircle size={18}/>:<Clock3 size={18}/>}</div><div className="pick-summary"><span>{kindLabel}</span><b>{selectionLabel(pick)}</b><small>{pick.fixture?.home?.name??"Home"} vs {pick.fixture?.away?.name??"Away"}</small></div><div className="pick-math"><span>{points(Number(pick.stake))} pts × {Number(pick.odds).toFixed(2)}</span><b>{returned===null?"Pending":`${points(returned)} pts`}</b></div></div>})}</div>
+          <div className="player-pick-list">{(submission.picks??[]).map(pick=>{const returned=pickReturn(pick);const kindLabel=pick.kind==="gotw"?"Game of the Week":pick.kind==="special"?"Bonus bet":pick.kind==="casino"?"Casino bet · net":"Own choice";return <div className="player-pick-row" key={pick.id}><div className={`pick-result-icon ${pick.is_correct===true?"won":pick.is_correct===false?"lost":"pending"}`}>{pick.is_correct===true?<CheckCircle2 size={18}/>:pick.is_correct===false?<XCircle size={18}/>:<Clock3 size={18}/>}</div><div className="pick-summary"><span>{kindLabel}</span><b>{selectionLabel(pick)}</b><small>{pick.fixture?.home?.name??"Home"} vs {pick.fixture?.away?.name??"Away"}</small></div><div className="pick-math"><span>{points(Number(pick.stake))} pts × {Number(pick.odds).toFixed(2)}</span><b>{returned===null?"Pending":`${points(returned)} pts`}</b></div></div>})}</div>
           {submission.commentary&&<blockquote className="player-week-comment">“{submission.commentary}”</blockquote>}
         </details>;
       }):ledgerOnlyWeeks.length===0?<div className="card player-picks-empty"><Clock3 size={20}/><div><b>No revealed picks yet.</b><p>{user.id===id?"Your submitted picks will appear here.":"This player’s picks become visible when the market locks."}</p></div></div>:null}</div>

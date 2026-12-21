@@ -487,6 +487,85 @@ h2 { font-size: 21px; line-height: 1.1; letter-spacing: -.035em; }
 .full-competition-table tr.me td,.full-competition-table tr.me th { background: #f1eeff; }
 .full-competition-note { color: var(--muted); font-size: 11px; padding: 10px 15px; margin: 0; }
 .full-competition-note a { color: var(--primary); font-weight: 800; }
+
+/* Holiday Casino — the approved evergreen, gold and cranberry sportsbook. */
+.casino-page { --casino-gold:#f7d56a; --casino-green:#6df8ac; --casino-ink:#fff8e7; --casino-muted:#bfcac8; --casino-panel:#1b282b; color:var(--casino-ink); background:#101a20; border-radius:20px; }
+.casino-page h1,.casino-page h2,.casino-page h3,.casino-page a { color:inherit; }
+.casino-hero { position:relative; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr); align-items:center; gap:22px; padding:24px; border:1px solid #be9d55; border-bottom:3px solid var(--casino-gold); border-radius:16px; background:radial-gradient(ellipse at 15% 70%,#1a8a4d80,transparent 52%),radial-gradient(ellipse at 90% 15%,#8a243c,transparent 65%),#10221d; box-shadow:0 0 32px #eabe5c28,inset 0 0 24px #0007; }
+.casino-hero::before { content:""; position:absolute; inset:6px; border:2px dotted #e3b95b85; border-radius:10px; pointer-events:none; }
+.casino-kicker { margin:0 0 6px; color:var(--casino-gold); font-size:10px; font-weight:950; letter-spacing:.12em; text-transform:uppercase; }
+.casino-hero h1 { color:#fff4c3; font-weight:950; text-transform:uppercase; font-size:clamp(39px,6vw,72px); letter-spacing:-.055em; line-height:.9; margin:12px 0 16px; text-shadow:0 2px #ad7130,0 0 22px #eabf5a65; }
+.casino-hero h1 em { font-style:normal; color:var(--casino-gold); }
+.casino-hero p:not(.casino-kicker) { color:#e8e6d7; font-size:13px; }
+.casino-boost-badge { display:inline-block; background:linear-gradient(90deg,#7b2036,#ac3a50); border:1px solid var(--casino-gold); border-radius:999px; padding:7px 9px; color:#fff2be; font-weight:900; font-size:9px; letter-spacing:.06em; text-transform:uppercase; }
+.casino-hero-art { width:100%; height:auto; border:2px solid var(--casino-gold); border-radius:10px; object-fit:cover; box-shadow:0 0 20px #eabe5c45; }
+.casino-bank { display:grid; grid-template-columns:1.5fr repeat(3,1fr); align-items:center; gap:12px; margin:16px 0; padding:16px; border:1px solid #a48644; border-radius:14px; background:linear-gradient(135deg,#1d3b2d,#10251e); }
+.casino-bank div { display:grid; gap:3px; }
+.casino-bank small,.casino-slip small { color:var(--casino-muted); font-size:10px; font-weight:800; }
+.casino-bank b { color:var(--casino-gold); font-size:30px; font-weight:950; line-height:1; }
+.casino-bank b span { font-size:12px; }
+.casino-bank strong { font-size:19px; color:#fff4c3; }
+.casino-bank p { grid-column:1/-1; font-size:11px; color:var(--casino-muted); margin:0; }
+.casino-layout { display:grid; grid-template-columns:minmax(0,1.85fr) minmax(240px,1fr); gap:15px; }
+.casino-days { display:flex; gap:6px; overflow-x:auto; padding:3px 0 8px; }
+.casino-days button,.casino-chips button { color:var(--casino-ink); background:#263739; border:1px solid #657c6e; border-radius:9px; padding:9px 10px; font-size:11px; font-weight:850; white-space:nowrap; }
+.casino-days button.active { background:var(--casino-green); border-color:var(--casino-green); color:#10251e; box-shadow:0 0 14px #2afd8e44; }
+.casino-section-title { display:flex; align-items:flex-end; justify-content:space-between; gap:10px; margin:16px 0 10px; }
+.casino-section-title h2,.casino-panel h2 { margin:0; font-size:21px; letter-spacing:-.04em; }
+.casino-section-title small,.casino-featured article>small,.casino-match-list article>div>small { color:var(--casino-muted); font-size:10px; }
+.casino-featured { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.casino-featured article,.casino-panel,.casino-match-list { background:var(--casino-panel); border:1px solid #415650; border-radius:12px; overflow:hidden; }
+.casino-featured article { border:1px solid #9e8542; border-top:3px solid var(--casino-gold); padding:12px; background:linear-gradient(145deg,#22372c,#1e2530); }
+.casino-featured h3,.casino-match-list h3 { font-size:14px; margin:5px 0 10px; line-height:1.2; }
+.casino-prices { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; }
+.casino-prices button { display:grid; align-content:center; justify-items:center; gap:2px; min-width:0; min-height:44px; background:#293c37; border:1px solid #527063; border-radius:8px; color:#d8fce5; padding:6px 3px; }
+.casino-prices button small { font-size:8px; font-weight:800; line-height:1.2; }
+.casino-prices button strong { font-size:14px; font-variant-numeric:tabular-nums; }
+.casino-prices button.chosen { background:var(--casino-gold); border-color:#ffecaf; color:#211807; }
+.casino-prices button:disabled { opacity:.64; cursor:default; }
+.casino-match-list article { display:grid; grid-template-columns:minmax(0,1fr) minmax(150px,1fr); align-items:center; gap:10px; padding:9px; border-bottom:1px solid #3b4949; }
+.casino-match-list article:last-child { border:0; }
+.casino-match-list h3 { margin:3px 0; }
+.casino-sidebar { display:grid; align-content:start; gap:12px; }
+.casino-panel { padding:14px; }
+.casino-panel h3 { margin:12px 0 4px; font-size:12px; }
+.casino-net { display:block; color:var(--casino-green); font-weight:950; font-size:31px; margin:6px 0; }
+.casino-net small { font-size:12px; }
+.casino-outcomes { display:flex; gap:8px; flex-wrap:wrap; font-size:11px; font-weight:800; }
+.casino-outcomes span:first-child { color:var(--casino-green); }
+.casino-outcomes span:nth-child(2),.casino-page .negative { color:#ff8294; }
+.casino-outcomes span:nth-child(3),.casino-pending { color:var(--casino-gold); }
+.casino-panel dl { margin:12px 0; }
+.casino-panel dl div { display:flex; justify-content:space-between; font-size:12px; padding:5px 0; }
+.casino-panel dd { margin:0; font-weight:900; }
+.casino-receipt,.casino-league-row { display:flex; align-items:center; justify-content:space-between; gap:7px; padding:8px 0; border-bottom:1px solid #3b4949; font-size:12px; }
+.casino-receipt small { display:block; color:var(--casino-muted); font-size:10px; }
+.casino-receipt strong,.casino-league-row strong { color:var(--casino-green); font-weight:900; }
+.casino-league-row b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.casino-league-row.me { background:#264238; }
+.casino-footnote,.casino-alert { color:var(--casino-muted); font-size:11px; margin:9px 0; }
+.casino-alert { border:1px solid #a48644; padding:10px; border-radius:9px; color:var(--casino-gold); }
+.casino-slip { position:sticky; z-index:5; bottom:80px; margin-top:14px; display:flex; align-items:center; flex-wrap:wrap; gap:15px; padding:14px; border-radius:14px; background:#20332e; border:1px solid var(--casino-gold); box-shadow:0 -5px 30px #0009; }
+.casino-slip>div { display:grid; gap:4px; flex:1; min-width:95px; }
+.casino-slip input { width:100%; max-width:145px; border:1px solid #a48644; border-radius:8px; padding:8px; color:var(--casino-ink); background:#101e26; font-size:16px; }
+.casino-slip label { display:grid; gap:4px; font-size:11px; font-weight:800; color:var(--casino-muted); }
+.casino-chips { display:flex; flex-wrap:wrap; gap:3px; }
+.casino-chips button { padding:5px 7px; color:var(--casino-gold); }
+.casino-slip-actions button { border:1px solid #a48644; color:var(--casino-gold); background:#293c37; padding:8px; border-radius:8px; font-size:11px; font-weight:900; }
+.casino-slip-actions .casino-save { background:var(--casino-gold); color:#241703; }
+.casino-slip-actions button:disabled { opacity:.45; cursor:default; }
+@media(min-width:900px){.casino-slip { bottom:8px; }}
+@media(max-width:700px){
+  .casino-page { padding:10px 10px 45px; border-radius:0; }
+  .casino-hero { grid-template-columns:1fr; gap:12px; padding:20px; }
+  .casino-hero h1 { font-size:44px; }
+  .casino-bank { grid-template-columns:repeat(2,minmax(0,1fr)); padding:12px; }
+  .casino-layout { grid-template-columns:1fr; }
+  .casino-match-list article { grid-template-columns:minmax(0,1fr) minmax(135px,1fr); gap:6px; }
+  .casino-featured { grid-template-columns:1fr; }
+  .casino-slip { padding:10px; gap:8px; }
+  .casino-slip>div { min-width:120px; }
+}
 @media (max-width: 600px) {
   .full-competition-table { min-width: 570px; font-size: 11px; }
   .full-competition-table th,.full-competition-table td { padding: 8px 4px; }

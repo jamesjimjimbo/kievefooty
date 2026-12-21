@@ -3,7 +3,7 @@ import {fetchCompetitionMatches,findProviderMatch,providerFixtureState,type Loca
 
 type ResultFixture=LocalFixtureMatch&{status:string;home_score:number|null;away_score:number|null;provider_competition_code:string|null};
 type ResultWeek={
-  id:string;label:string;start_date:string;end_date:string;competition_code:string;status:string;
+  id:string;label:string;start_date:string;end_date:string;competition_code:string;status:string;is_casino:boolean;
   fixtures:ResultFixture[];
 };
 
@@ -22,7 +22,7 @@ export async function syncWeeklyResults(supabase:SupabaseClient,apiKey:string):P
     revisitFrom.setUTCDate(revisitFrom.getUTCDate()-14);
     const {data,error}=await supabase
       .from("competition_weeks")
-      .select("id,label,start_date,end_date,competition_code,status,fixtures(id,provider_match_id,provider_competition_code,kickoff_at,status,home_score,away_score,home:teams!fixtures_home_team_id_fkey(name),away:teams!fixtures_away_team_id_fkey(name))")
+      .select("id,label,start_date,end_date,competition_code,status,is_casino,fixtures(id,provider_match_id,provider_competition_code,kickoff_at,status,home_score,away_score,home:teams!fixtures_home_team_id_fkey(name),away:teams!fixtures_away_team_id_fkey(name))")
       .in("status",["open","locked","settled"])
       .eq("is_active_betting_week",true)
       .lte("lock_at",new Date().toISOString())
@@ -34,7 +34,7 @@ export async function syncWeeklyResults(supabase:SupabaseClient,apiKey:string):P
 
     for(const week of weeks){
       let autoSubmitted=0;
-      if(week.status!=="settled"){
+      if(week.status!=="settled"&&!week.is_casino){
         const {data:autoPickResult,error:autoPickError}=await supabase.rpc("auto_submit_missing_weekly_picks",{p_week_id:week.id});
         if(autoPickError)throw new Error(`Could not create auto-picks for ${week.label}: ${autoPickError.message}`);
         autoSubmitted=Number((autoPickResult as {created?:number}|null)?.created??0);

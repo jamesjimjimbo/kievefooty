@@ -1,0 +1,83 @@
+"use client";
+import {useEffect,useState,useTransition} from "react";
+import Image from "next/image";
+import Link from "next/link";
+import {useRouter} from "next/navigation";
+import {AppShell} from "./app-shell";
+import {ClubCrest} from "./club-crest";
+import {saveCasinoPick} from "@/app/picks/actions";
+import type {Outcome} from "@/lib/demo-data";
+
+export type CasinoFixture={id:string;home:string;away:string;kickoff:string;status:string;featured:boolean;odds:Record<Outcome,number>|null;homeScore:number|null;awayScore:number|null};
+export type CasinoBet={fixtureId:string;outcome:Outcome;stake:number;odds:number;correct:boolean|null};
+export type CasinoBalance={earned:number;reserved:number;available:number};
+export type CasinoLeaderboard={id:string;name:string;crestUrl:string|null;score:number};
+const money=(n:number)=>Number(n.toFixed(2)).toLocaleString("en-US",{maximumFractionDigits:2});
+const signed=(n:number)=>`${n>0?"+":""}${money(n)}`;
+const dayKey=(iso:string)=>new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(iso));
+const dayLabel=(iso:string)=>new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",weekday:"short",month:"short",day:"numeric"}).format(new Date(iso));
+const timeLabel=(iso:string)=>new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"}).format(new Date(iso));
+const net=(bet:CasinoBet)=>bet.correct===null?0:bet.correct?Math.round(bet.stake*(bet.odds-1)*100)/100:-bet.stake;
+const outcomeName=(f:CasinoFixture,outcome:Outcome)=>outcome==="home"?f.home:outcome==="away"?f.away:"Draw";
+
+export function CasinoPicks({weekId,title,open,boost,fixtures,bets,balance,leaderboard,me}:{weekId:string;title:string;open:boolean;boost:number;fixtures:CasinoFixture[];bets:CasinoBet[];balance:CasinoBalance|null;leaderboard:CasinoLeaderboard[];me:string}){
+  const router=useRouter();
+  const [saved,setSaved]=useState(bets),[bank,setBank]=useState(balance),[pending,startTransition]=useTransition();
+  const [clock,setClock]=useState(()=>Date.now());
+  const [day,setDay]=useState(()=>dayKey((fixtures.find(f=>Date.parse(f.kickoff)>Date.now())??fixtures[0])?.kickoff??new Date().toISOString()));
+  const [slip,setSlip]=useState<{fixture:CasinoFixture;outcome:Outcome;stake:number}|null>(null);
+  const [message,setMessage]=useState("");
+  useEffect(()=>{setSaved(bets);setBank(balance)},[bets,balance]);
+  useEffect(()=>{const timer=window.setInterval(()=>{setClock(Date.now());router.refresh()},30_000);return()=>window.clearInterval(timer)},[router]);
+  const byFixture=new Map(saved.map(b=>[b.fixtureId,b]));
+  const days=[...new Map(fixtures.map(f=>[dayKey(f.kickoff),dayLabel(f.kickoff)])).entries()];
+  const daily=fixtures.filter(f=>dayKey(f.kickoff)===day);
+  const featured=[...daily].filter(f=>f.odds).sort((a,b)=>Number(b.featured)-Number(a.featured)||Math.abs(a.odds!.home-a.odds!.away)-Math.abs(b.odds!.home-b.odds!.away)).slice(0,2);
+  const closed=(f:CasinoFixture)=>!open||f.status!=="scheduled"||Date.parse(f.kickoff)<=clock;
+  const maxStake=slip&&bank?Math.max(0,Math.round((bank.earned-bank.reserved+(byFixture.get(slip.fixture.id)?.stake??0))*100)/100):0;
+  const slipOdds=slip?(byFixture.get(slip.fixture.id)?.outcome===slip.outcome?byFixture.get(slip.fixture.id)!.odds:slip.fixture.odds?.[slip.outcome]??0):0;
+  const setStake=(stake:number)=>setSlip(current=>current?{...current,stake:Math.min(maxStake,Math.max(0,Math.round((Number.isFinite(stake)?stake:0)*100)/100))}:null);
+  const choose=(fixture:CasinoFixture,outcome:Outcome)=>{
+    if(closed(fixture)||!fixture.odds||!bank||pending)return;
+    const previous=byFixture.get(fixture.id);
+    const cap=Math.max(0,Math.round((bank.earned-bank.reserved+(previous?.stake??0))*100)/100);
+    setMessage("");setSlip({fixture,outcome,stake:Math.min(cap,previous?.stake??5)});
+  };
+  const save=(cancel=false)=>{
+    if(!slip||pending||closed(slip.fixture))return;
+    const request=slip;
+    startTransition(async()=>{
+      const requested=cancel?0:Math.min(maxStake,request.stake);
+      const result=await saveCasinoPick({weekId,fixtureId:request.fixture.id,outcome:request.outcome,stake:requested});
+      if(result.error||!result.data){setMessage(result.error??"Could not save; try again.");router.refresh();return;}
+      const actual=Number(result.data.stake);
+      setSaved(old=>[...old.filter(b=>b.fixtureId!==request.fixture.id),...(actual>0?[{fixtureId:request.fixture.id,outcome:request.outcome,stake:actual,odds:Number(result.data.odds),correct:null}]:[])]);
+      setBank(result.data.balance);
+      setMessage(actual===0?"Bet removed.":actual<requested?`Stake capped at ${money(actual)} pts and saved.`:`${money(actual)} pts saved at ${Number(result.data.odds).toFixed(3).replace(/0$/,"")} odds.`);
+      setSlip(null);router.refresh();
+    });
+  };
+  const won=saved.filter(b=>b.correct===true),lost=saved.filter(b=>b.correct===false),unsettled=saved.filter(b=>b.correct===null);
+  const netTotal=saved.reduce((sum,b)=>sum+net(b),0);
+  const prices=(fixture:CasinoFixture)=>fixture.odds?<div className="casino-prices">{(["home","draw","away"] as const).map(outcome=>{const bet=byFixture.get(fixture.id);const selected=bet?.outcome===outcome;return <button type="button" key={outcome} disabled={closed(fixture)||!bank||pending} aria-pressed={selected} className={selected?"chosen":""} onClick={()=>choose(fixture,outcome)}><small>{outcome==="home"?"HOME":outcome==="away"?"AWAY":"DRAW"}</small><strong>{(selected?bet.odds:fixture.odds![outcome]).toFixed(3).replace(/0$/,"")}</strong>{selected&&<small>{money(bet.stake)} pts {bet.correct===null?"":bet.correct?"✓":"×"}</small>}</button>})}</div>:<span className="casino-pending">Odds pending</span>;
+  return <AppShell><main className="content content-wide casino-page">
+    <header className="casino-hero"><div><p className="casino-kicker">✦ Festive football · Dec 21 – Jan 2 ✦</p><h1>Holiday<br/><em>Casino</em></h1><p>Festive fixtures. Unlimited picks. Your earned points, your call.</p><span className="casino-boost-badge">✦ {Math.round(boost*100)}% odds boost · every bet ✦</span></div><Image className="casino-hero-art" src="/holiday-dad.jpg" alt="A dad watching festive football, phone in hand" width={850} height={478} priority/></header>
+    <section className="casino-bank"><div><small>Available to play</small><b>{bank?money(bank.available):"—"} <span>pts</span></b></div><div><small>Earned balance</small><strong>{bank?money(bank.earned):"—"}</strong></div><div><small>Open stakes</small><strong>{bank?money(bank.reserved):"—"}</strong></div><div><small>Potential return</small><strong>{money(unsettled.reduce((sum,b)=>sum+b.stake*b.odds,0))}</strong></div><p>Actual earned points only. Open stakes are reserved, and settled winnings replenish the balance.</p></section>
+    {!bank&&<p className="casino-alert">Bankroll service is temporarily unavailable. Betting is disabled until it is back.</p>}
+    {message&&<p className="casino-alert" role="status">{message}</p>}
+    <div className="casino-layout"><section className="casino-fixtures">
+      <div className="casino-days" aria-label="Fixture dates">{days.map(([key,label])=><button type="button" key={key} aria-pressed={day===key} className={day===key?"active":""} onClick={()=>{setDay(key);setSlip(null)}}>{label}</button>)}</div>
+      <div className="casino-section-title"><div><p className="casino-kicker">The headliners</p><h2>Games of the day</h2></div><small>{days.find(([key])=>key===day)?.[1]}</small></div>
+      <div className="casino-featured">{featured.map(fixture=><article key={fixture.id}><small>✦ FEATURED · {timeLabel(fixture.kickoff)} ET</small><h3>{fixture.home} vs {fixture.away}</h3>{prices(fixture)}</article>)}</div>
+      <div className="casino-section-title"><div><p className="casino-kicker">The full card</p><h2>All fixtures</h2></div><small>{daily.length} matches · ET</small></div>
+      <div className="casino-match-list">{daily.length?daily.map(fixture=><article key={fixture.id}><div><small>{fixture.status==="final"?`Final · ${fixture.homeScore}–${fixture.awayScore}`:timeLabel(fixture.kickoff)+" ET"} {closed(fixture)&&fixture.status!=="final"?"· Locked":""}</small><h3>{fixture.home} vs {fixture.away}</h3></div>{prices(fixture)}</article>):<p className="casino-alert">Fixtures and odds will appear when published.</p>}</div>
+      <p className="casino-footnote">One selection per fixture. Edit or remove before its individual kickoff. {title} has no automatic picks.</p>
+    </section><aside className="casino-sidebar">
+      <section className="casino-panel"><p className="casino-kicker">Your holiday run</p><h2>Casino results</h2><strong className={`casino-net ${netTotal<0?"negative":""}`}>{signed(netTotal)} <small>pts net</small></strong><div className="casino-outcomes"><span>✓ {won.length} won</span><span>× {lost.length} lost</span><span>◷ {unsettled.length} open</span></div><dl><div><dt>Settled stakes</dt><dd>{money([...won,...lost].reduce((sum,b)=>sum+b.stake,0))}</dd></div><div><dt>Gross returned</dt><dd>{money(won.reduce((sum,b)=>sum+b.stake*b.odds,0))}</dd></div></dl>
+        <h3>My bets</h3>{saved.length?[...saved].sort((a,b)=>Number(a.correct!==null)-Number(b.correct!==null)).map(b=>{const f=fixtures.find(f=>f.id===b.fixtureId);return <div className="casino-receipt" key={b.fixtureId}><span><b>{f?outcomeName(f,b.outcome):"Selection"}</b><small>{money(b.stake)} × {b.odds.toFixed(3).replace(/0$/,"")}</small></span><strong className={b.correct===false?"negative":b.correct===true?"":"casino-pending"}>{b.correct===null?"Open":signed(net(b))}</strong></div>}):<p className="casino-footnote">Your saved bets will appear here.</p>}
+      </section>
+      <section className="casino-panel"><p className="casino-kicker">Festive league table</p><h2>Holiday leaderboard</h2>{leaderboard.map((player,index)=><Link className={`casino-league-row ${player.id===me?"me":""}`} href={`/players/${player.id}`} key={player.id}><span>{index+1}</span><ClubCrest seed={player.id} label={player.name} imageUrl={player.crestUrl} size="sm"/><b>{player.name}</b><strong className={player.score<0?"negative":""}>{signed(player.score)}</strong></Link>)}<p className="casino-footnote">Casino-only net change, not season totals.</p></section>
+    </aside></div>
+    {slip&&<section className="casino-slip" aria-label="Stake editor"><div><p className="casino-kicker">Your pick</p><b>{outcomeName(slip.fixture,slip.outcome)}</b><small>{slipOdds.toFixed(3).replace(/0$/,"")} boosted odds</small></div><div><label>Stake (points)<input type="number" step=".01" min="0" max={maxStake} value={slip.stake} disabled={pending} onChange={e=>setStake(Number(e.target.value))}/></label><div className="casino-chips">{[5,10,25,maxStake].map((amount,index)=><button key={index} type="button" disabled={pending} onClick={()=>setStake(amount)}>{index===3?"MAX":amount}</button>)}</div><small>{money(maxStake)} pts available</small></div><div><small>Potential return</small><b>{money(slip.stake*slipOdds)} pts</b></div><div className="casino-slip-actions"><button type="button" className="casino-save" disabled={pending||closed(slip.fixture)||slip.stake<=0} onClick={()=>save()}>{pending?"Saving…":"Save bet"}</button>{byFixture.has(slip.fixture.id)&&<button type="button" disabled={pending||closed(slip.fixture)} onClick={()=>save(true)}>Remove bet</button>}<button type="button" aria-label="Close bet" disabled={pending} onClick={()=>setSlip(null)}>×</button></div></section>}
+  </main></AppShell>;
+}

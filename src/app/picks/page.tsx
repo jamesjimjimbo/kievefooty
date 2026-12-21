@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Fixture, Outcome } from "@/lib/demo-data";
 import type { WeeklyConversation,WeeklyReaction } from "@/lib/weekly-conversations";
 import {featuredStreakMap,type FeaturedStreakSubmission} from "@/lib/featured-streaks";
+import {CasinoPage} from "@/components/casino-page";
 export const metadata:Metadata={title:"Picks"};export const dynamic="force-dynamic";
 type OddsRow={home:number|string;draw:number|string;away:number|string;captured_at:string};
 type FixtureRow={id:string;kickoff_at:string;is_gotw:boolean;is_manager_special:boolean;status:string;home_score:number|null;away_score:number|null;home:{name:string}|null;away:{name:string}|null;fixture_odds:OddsRow[]};
@@ -57,6 +58,7 @@ export default async function PicksPage(){
   const {data:openWeek}=await supabase.from("competition_weeks").select("*").eq("status","open").eq("is_active_betting_week",true).order("number").limit(1).maybeSingle();
   const {data:lockedWeek}=openWeek?{data:null}:await supabase.from("competition_weeks").select("*").eq("status","locked").eq("is_active_betting_week",true).order("number",{ascending:false}).limit(1).maybeSingle();
   const week=openWeek??lockedWeek;
+  if(week?.is_casino)return <CasinoPage supabase={supabase} week={week} userId={user.id}/>;
   const {data:homeSpecialRows}=await supabase.from("season_markets").select("id,slug,title,description,selection_help,min_selections,max_selections,payout_label,lock_at,status,season_market_options(id,label,sort_order,odds),season_market_entries(option_ids)").in("slug",HOME_SPECIAL_SLUGS).eq("season_market_entries.user_id",user.id).order("lock_at");
   const homeSpecials=((homeSpecialRows??[]) as unknown as PollRow[]).map(mapPoll);
   if(!week){
