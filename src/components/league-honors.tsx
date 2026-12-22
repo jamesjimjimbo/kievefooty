@@ -13,6 +13,7 @@ const paidMembers = new Set([
   "e65800a8-ae8a-4dae-a879-88a1686284ba", // Misbin
   "e8030032-295c-4bd3-9cba-cb3478d88574", // PetiePatter
   "30cb7ded-70ba-43e8-9aea-6730754febe8", // Pistol
+  "2b54963a-4cfd-4e97-8574-f609d22ed50d", // Sammy K
   "9d467a76-4595-4cf7-b24f-8b1e989ff762", // Walka Juniors
 ]);
 
