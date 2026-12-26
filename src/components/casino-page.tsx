@@ -8,7 +8,7 @@ type FixtureRow={id:string;kickoff_at:string;status:string;is_gotw:boolean;home_
 type PickRow={fixture_id:string;selected_outcome:Outcome;stake:number|string;odds:number|string;is_correct:boolean|null;kind:string};
 export async function CasinoPage({supabase,week,userId}:{supabase:SupabaseClient;week:CasinoWeek;userId:string}){
   const now=Date.now();
-  const [fixturesResult,submissionResult,balanceResult,scoresResult,profileResult,duesResult,countResult,revealsResult]=await Promise.all([
+  const [fixturesResult,submissionResult,balanceResult,scoresResult,profileResult,duesResult,countResult,revealsResult,overridesResult]=await Promise.all([
     supabase.from("fixtures").select("id,kickoff_at,status,is_gotw,home_score,away_score,home:teams!fixtures_home_team_id_fkey(name),away:teams!fixtures_away_team_id_fkey(name),fixture_odds(captured_at,home,draw,away)").eq("competition_week_id",week.id).eq("is_eligible",true).order("kickoff_at"),
     supabase.from("weekly_submissions").select("picks(fixture_id,kind,selected_outcome,stake,odds,is_correct)").eq("competition_week_id",week.id).eq("user_id",userId).maybeSingle(),
     supabase.rpc("get_casino_balance"),
@@ -17,6 +17,7 @@ export async function CasinoPage({supabase,week,userId}:{supabase:SupabaseClient
     supabase.rpc("get_casino_dues_status"),
     supabase.rpc("get_casino_fixture_counts",{p_week_id:week.id}),
     supabase.from("weekly_submissions").select("user_id,picks(fixture_id,kind,selected_outcome,stake,odds,is_correct)").eq("competition_week_id",week.id).eq("picks.kind","casino"),
+    supabase.rpc("get_casino_access_overrides"),
   ]);
   const boost=Number(week.casino_odds_boost??.05);
   const boostPrice=(price:number|string)=>Math.round(Math.round(Number(price)*1000)*(10000+Math.round(boost*10000))/100000)/100;
@@ -46,6 +47,7 @@ export async function CasinoPage({supabase,week,userId}:{supabase:SupabaseClient
     if(kickedOff.has(fixture.id))fixture.revealedBets=revealsResult.error?null:(reveals.get(fixture.id)??[]).sort((a,b)=>a.name.localeCompare(b.name));
   }
   const dues=new Map(((duesResult.data??[]) as {user_id:string;paid:boolean}[]).map(row=>[row.user_id,row.paid]));
-  const leaderboard=((scoresResult.data??[]) as {user_id:string;display_name:string;weekly_score:number|string}[]).map(row=>({id:row.user_id,name:row.display_name,crestUrl:profileMap.get(row.user_id)?.crest_url??null,score:Number(row.weekly_score),paid:dues.get(row.user_id)??null})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
-  return <CasinoPicks weekId={week.id} title={week.label} startDate={week.start_date} endDate={week.end_date} open={week.status==="open"} duesPaid={dues.get(userId)??null} boost={boost} fixtures={fixtures} bets={bets} balance={balance} leaderboard={leaderboard} me={userId}/>;
+  const overrides=new Set((overridesResult.data??[]).map((row:{user_id:string})=>row.user_id));
+  const leaderboard=((scoresResult.data??[]) as {user_id:string;display_name:string;weekly_score:number|string}[]).map(row=>({id:row.user_id,name:row.display_name,crestUrl:profileMap.get(row.user_id)?.crest_url??null,score:Number(row.weekly_score),paid:dues.get(row.user_id)??null,override:overrides.has(row.user_id)})).sort((a,b)=>b.score-a.score||a.name.localeCompare(b.name));
+  return <CasinoPicks weekId={week.id} title={week.label} startDate={week.start_date} endDate={week.end_date} open={week.status==="open"} accessOverride={overrides.has(userId)} duesPaid={dues.get(userId)??null} boost={boost} fixtures={fixtures} bets={bets} balance={balance} leaderboard={leaderboard} me={userId}/>;
 }
