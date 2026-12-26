@@ -8,7 +8,8 @@ import {ClubCrest} from "./club-crest";
 import {saveCasinoPick} from "@/app/picks/actions";
 import type {Outcome} from "@/lib/demo-data";
 
-export type CasinoFixture={id:string;home:string;away:string;kickoff:string;status:string;featured:boolean;odds:Record<Outcome,number>|null;homeScore:number|null;awayScore:number|null;bettors?:number|null};
+export type RevealedCasinoBet={playerId:string;name:string;outcome:Outcome;stake:number;odds:number};
+export type CasinoFixture={id:string;home:string;away:string;kickoff:string;status:string;featured:boolean;odds:Record<Outcome,number>|null;homeScore:number|null;awayScore:number|null;bettors?:number|null;revealedBets?:RevealedCasinoBet[]|null};
 export type CasinoBet={fixtureId:string;outcome:Outcome;stake:number;odds:number;correct:boolean|null};
 export type CasinoBalance={earned:number;reserved:number;available:number};
 export type CasinoLeaderboard={id:string;name:string;crestUrl:string|null;score:number;paid?:boolean|null};
@@ -23,6 +24,19 @@ const calendarDays=(start:string,end:string)=>{const dates:string[]=[];for(let d
 const timeLabel=(iso:string)=>new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"}).format(new Date(iso));
 const net=(bet:CasinoBet)=>bet.correct===null?0:bet.correct?Math.round(bet.stake*(bet.odds-1)*100)/100:-bet.stake;
 const outcomeName=(f:CasinoFixture,outcome:Outcome)=>outcome==="home"?f.home:outcome==="away"?f.away:"Draw";
+
+function CasinoBetReveal({fixture}:{fixture:CasinoFixture}){
+  const bets=fixture.revealedBets;
+  return <details className="casino-bet-reveal">
+    <summary>Who bet what</summary>
+    {bets===undefined?<p>League picks reveal at kickoff.</p>:bets===null?<p>Couldn’t load the picks. Try again after the page refreshes.</p>:bets.length===0?<p>No bets were placed on this match.</p>:
+      <ul>{bets.map(bet=><li key={bet.playerId}>
+        <Link href={`/players/${bet.playerId}`}>{bet.name}</Link>
+        <span>{outcomeName(fixture,bet.outcome)}</span>
+        <span title={`Locked odds: ${bet.odds}`}>{money(bet.stake)} pts @ {priceLabel(bet.odds)}</span>
+      </li>)}</ul>}
+  </details>;
+}
 
 export function CasinoPicks({weekId,title,startDate,endDate,open,boost,fixtures,bets,balance,leaderboard,me,preview=false,duesPaid=null}:{weekId:string;title:string;startDate:string;endDate:string;open:boolean;boost:number;fixtures:CasinoFixture[];bets:CasinoBet[];balance:CasinoBalance|null;leaderboard:CasinoLeaderboard[];me:string;preview?:boolean;duesPaid?:boolean|null}){
   const router=useRouter();
@@ -84,7 +98,7 @@ export function CasinoPicks({weekId,title,startDate,endDate,open,boost,fixtures,
     <div className="casino-layout"><section className="casino-fixtures">
       <div className="casino-days" aria-label="Fixture dates">{days.map(({key,label,count})=><button type="button" key={key} aria-pressed={day===key} className={`${day===key?"active":""} ${count===0?"no-games":""}`} onClick={()=>{setDay(key);setSlip(null)}}><span>{label}</span><small>{count} {count===1?"game":"games"}</small></button>)}</div>
       <div className="casino-section-title"><div><p className="casino-kicker">The full card</p><h2>All fixtures</h2></div><small>{daily.length} matches · ET</small></div>
-      <div className="casino-match-list">{daily.length?daily.map(fixture=>{const count=preview?(fixture.bettors??0)+Number(byFixture.has(fixture.id)):fixture.bettors;return <article key={fixture.id}><div><small>{fixture.status==="final"?`Final · ${fixture.homeScore}–${fixture.awayScore}`:timeLabel(fixture.kickoff)+" ET"} {closed(fixture)&&fixture.status!=="final"?"· Locked":""}</small><h3>{fixture.home} vs {fixture.away}</h3><span className="casino-bettors" title="Number of distinct players with a saved bet">{count==null?"Bet count unavailable":`${count} ${count===1?"player":"players"} bet`}</span></div>{prices(fixture)}</article>}):<p className="casino-alert">No games scheduled for {dateLabel(day)}.</p>}</div>
+      <div className="casino-match-list">{daily.length?daily.map(fixture=>{const count=preview?(fixture.bettors??0)+Number(byFixture.has(fixture.id)):fixture.bettors;return <article key={fixture.id}><div><small>{fixture.status==="final"?`Final · ${fixture.homeScore}–${fixture.awayScore}`:timeLabel(fixture.kickoff)+" ET"} {closed(fixture)&&fixture.status!=="final"?"· Locked":""}</small><h3>{fixture.home} vs {fixture.away}</h3><span className="casino-bettors" title="Number of distinct players with a saved bet">{count==null?"Bet count unavailable":`${count} ${count===1?"player":"players"} bet`}</span></div>{prices(fixture)}<CasinoBetReveal fixture={fixture}/></article>}):<p className="casino-alert">No games scheduled for {dateLabel(day)}.</p>}</div>
       <p className="casino-footnote">One selection per fixture. Edit or remove before its individual kickoff. {title} has no automatic picks. Bettor counts refresh automatically; selections are private until kickoff. Earlier saved odds retain their original precision.</p>
     </section><aside className="casino-sidebar">
       <section className="casino-panel"><p className="casino-kicker">Your holiday run</p><h2>Casino results</h2><strong className={`casino-net ${netTotal<0?"negative":""}`}>{signed(netTotal)} <small>pts net</small></strong><div className="casino-outcomes"><span>✓ {won.length} won</span><span>× {lost.length} lost</span><span>◷ {unsettled.length} open</span></div><dl><div><dt>Settled stakes</dt><dd>{money([...won,...lost].reduce((sum,b)=>sum+b.stake,0))}</dd></div><div><dt>Gross returned</dt><dd>{money(won.reduce((sum,b)=>sum+b.stake*b.odds,0))}</dd></div></dl>

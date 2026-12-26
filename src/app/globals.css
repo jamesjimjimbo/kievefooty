@@ -538,6 +538,13 @@ h2 { font-size: 21px; line-height: 1.1; letter-spacing: -.035em; }
 .casino-match-list article:last-child { border:0; }
 .casino-match-list h3 { margin:3px 0; }
 .casino-bettors { display:inline-block; font-size:10px; font-weight:800; color:var(--casino-green); border-radius:6px; background:#254437; padding:3px 6px; margin-top:3px; }
+.casino-bet-reveal { grid-column:1/-1; border-top:1px solid #415650; font-size:12px; }
+.casino-bet-reveal summary { cursor:pointer; padding:8px 4px; font-weight:800; color:var(--casino-gold); }
+.casino-bet-reveal p { margin:0; padding:2px 4px 8px; color:var(--casino-muted); }
+.casino-bet-reveal ul { list-style:none; margin:0; padding:0 4px 6px; }
+.casino-bet-reveal li { display:grid; grid-template-columns:1fr 1fr auto; gap:8px; padding:6px 0; border-top:1px solid #415650; overflow-wrap:anywhere; }
+.casino-bet-reveal li a { font-weight:800; text-decoration:underline; }
+.casino-bet-reveal li span:last-child { white-space:nowrap; color:var(--casino-muted); }
 .casino-full-slate { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:13px 16px; margin:12px 0; border:1px solid #a48644; border-radius:12px; background:#244732; }
 .casino-full-slate h2 { font-size:17px; margin:3px 0; }
 .casino-full-slate p:not(.casino-kicker),.casino-full-slate small { font-size:11px; color:var(--casino-muted); }
