@@ -534,6 +534,8 @@ h2 { font-size: 21px; line-height: 1.1; letter-spacing: -.035em; }
 .casino-prices button strong { font-size:14px; font-variant-numeric:tabular-nums; }
 .casino-prices button.chosen { background:var(--casino-gold); border-color:#ffecaf; color:#211807; }
 .casino-prices button:disabled { opacity:.64; cursor:default; }
+.casino-prices button.won { background:#b9f5cb; border-color:#d7ffe4; color:#103a24; opacity:1; }
+.casino-prices button.lost { background:#ffc2cb; border-color:#ffdae0; color:#5b1928; opacity:1; }
 .casino-match-list article { display:grid; grid-template-columns:minmax(0,1fr) minmax(150px,1fr); align-items:center; gap:10px; padding:9px; border-bottom:1px solid #3b4949; }
 .casino-match-list article:last-child { border:0; }
 .casino-match-list h3 { margin:3px 0; }
